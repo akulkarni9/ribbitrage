@@ -1,5 +1,12 @@
 # Ribbit Rage
 
+> **Trust no brick. Stomp the bosses. Survive the memes.**
+
+### Play Online
+- **Web (Vercel):** https://ribbitrage.vercel.app
+- **itch.io:** https://akulkarni9.itch.io/ribbitrage
+- **Newgrounds:** https://www.newgrounds.com/portal/view/1072079
+
 A 60-level retro **Super Mario–inspired lethal-meme troll platformer** built in **pure Vanilla JavaScript (ES Modules), HTML5 Canvas 2D, and Web Audio API** — zero runtime game frameworks and zero copyrighted external assets.
 
 Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized HUD elements, dive into trapped warp-pipe sub-levels, stomp 5 World Mini-Bosses, and survive the 3-phase Mega-Boss **Emperor Ribbit** in Level 60 — all while animated pixel-art laughing GIFs roast every mistake.
