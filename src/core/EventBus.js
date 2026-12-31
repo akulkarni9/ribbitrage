@@ -1,0 +1,36 @@
+/**
+ * Lightweight synchronous pub/sub bus for decoupling engine systems.
+ */
+export class EventBus {
+  constructor() {
+    /** @type {Map<string, Set<Function>>} */
+    this.listeners = new Map();
+  }
+
+  on(event, handler) {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, new Set());
+    }
+    this.listeners.get(event).add(handler);
+    return () => this.off(event, handler);
+  }
+
+  off(event, handler) {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    set.delete(handler);
+    if (set.size === 0) this.listeners.delete(event);
+  }
+
+  emit(event, payload) {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    for (const handler of [...set]) {
+      handler(payload);
+    }
+  }
+
+  clear() {
+    this.listeners.clear();
+  }
+}

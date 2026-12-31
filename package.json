@@ -1,0 +1,17 @@
+{
+  "name": "ribbit-rage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ribbit Rage — 60-Level Lethal-Meme Retro Troll Platformer in Vanilla JS",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

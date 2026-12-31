@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Ribbit Rage — 60-Level Lethal-Meme Troll Platformer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="arcade-shell">
+      <div class="cabinet-bezel" id="cabinet-bezel">
+        <div class="bezel-header">
+          <div class="brand-group">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="bezel-badge">RIBBIT RAGE</span>
+            <span class="bezel-pill" id="bezel-stage-pill">6 WORLDS &bull; 60 LEVELS</span>
+          </div>
+          <div class="bezel-actions">
+            <button type="button" class="ui-btn" id="btn-menu" title="Overworld Path Map (ESC)">
+              MAP
+            </button>
+            <button type="button" class="ui-btn" id="btn-reset" title="Reset Room (R)">
+              RESET
+            </button>
+            <button type="button" class="ui-btn" id="btn-mute" title="Toggle Audio (M)">
+              SFX ON
+            </button>
+            <button type="button" class="ui-btn ui-btn-gold" id="btn-fullscreen" title="Fullscreen (F)">
+              FULL
+            </button>
+          </div>
+        </div>
+        <div class="screen-frame">
+          <canvas id="game-canvas" width="576" height="320"></canvas>
+          <div class="death-gif-popup" id="death-gif-popup" aria-hidden="true">
+            <div class="death-gif-header">
+              <span class="death-gif-badge" id="death-gif-badge">HAHAHA!</span>
+              <span class="death-gif-streak" id="death-gif-streak"></span>
+            </div>
+            <div class="death-gif-stage">
+              <img class="death-gif-img" id="death-gif-img" alt="Laughing troll reaction" />
+            </div>
+            <div class="death-gif-caption" id="death-gif-caption"></div>
+          </div>
+        </div>
+        <div class="controls-bar" aria-label="Game controls">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>&larr;</kbd><kbd>&rarr;</kbd> Move</span>
+          <span><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>&uarr;</kbd> Jump &times;2</span>
+          <span><kbd>R</kbd> Reset</span>
+          <span><kbd>M</kbd> Mute</span>
+          <span><kbd>ESC</kbd> Map</span>
+          <span><kbd>F</kbd> Fullscreen</span>
+        </div>
+        <div class="touch-controls" id="touch-controls" aria-label="Touch controls">
+          <div class="touch-dpad">
+            <button type="button" class="touch-btn touch-btn-dir" data-control="left" aria-label="Move left">
+              &lt;
+            </button>
+            <button type="button" class="touch-btn touch-btn-down" data-control="down" aria-label="Enter pipe">
+              v<small>PIPE</small>
+            </button>
+            <button type="button" class="touch-btn touch-btn-dir" data-control="right" aria-label="Move right">
+              &gt;
+            </button>
+          </div>
+          <div class="touch-actions">
+            <button type="button" class="touch-btn touch-btn-jump" data-control="jump" aria-label="Jump">
+              JUMP<small>&times;2</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+export const VIRTUAL_WIDTH = 576;
+export const VIRTUAL_HEIGHT = 320;
+export const TILE_SIZE = 16;
+
+export const TICK_RATE = 60;
+export const FIXED_DT = 1 / TICK_RATE;
+export const MAX_FRAME_DT = 0.1;
+
+export const STATES = Object.freeze({
+  TITLE: 'TITLE',
+  OVERWORLD: 'OVERWORLD',
+  WORLD_MAP: 'WORLD_MAP',
+  INTRO: 'INTRO',
+  PLAYING: 'PLAYING',
+  DYING: 'DYING',
+  CLEAR: 'CLEAR',
+});
+
+export const PHYSICS = Object.freeze({
+  GRAVITY: 980,
+  APEX_GRAVITY_MULT: 0.58,
+  APEX_VY_THRESHOLD: 45,
+  MAX_FALL_SPEED: 380,
+
+  MOVE_SPEED: 132,
+  GROUND_ACCEL: 1350,
+  GROUND_DECEL: 1450,
+  AIR_ACCEL: 950,
+  AIR_DECEL: 420,
+
+  ICE_ACCEL: 310,
+  ICE_DECEL: 110,
+
+  JUMP_VELOCITY: -292,
+  DOUBLE_JUMP_VELOCITY: -268,
+  MAX_JUMPS: 2,
+  JUMP_CUT_MULT: 0.48,
+
+  COYOTE_TICKS: 6, // 100ms at 60Hz
+  JUMP_BUFFER_TICKS: 6, // 100ms at 60Hz
+  CORNER_CORRECTION_PX: 4,
+
+  RESPAWN_TICKS: 11, // ~183ms (< 200ms instant respawn)
+  CARRYOVER_MAX: 3,
+  SPAWN_SAFE_RADIUS: 42,
+});
