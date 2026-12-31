@@ -86,6 +86,7 @@ export class InputSystem {
   }
 
   _onPointerDown(e) {
+    window.focus?.();
     this._updatePointerCoords(e);
     this.pointer.clicked = true;
     this.eventBus.emit('input:interact');
