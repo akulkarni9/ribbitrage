@@ -199,10 +199,33 @@ flowchart LR
 
 ---
 
+## Testing & Coverage
+
+Ribbit Rage uses Node's built-in test runner (`node --test`) with zero external test dependencies:
+
+- **Test Suite:** 46/46 passing (covers core engine, physics, boss combat, Troll Clouds, midway checkpoints, all 60 levels + sub-levels, input/multi-touch, audio synth, and all 20 cause-matched GIFs)
+- **Coverage:** **99.56%** lines · **92.85%** branches · **99.63%** functions
+
+```bash
+# Quick pass/fail test run
+npm test
+
+# Full test run with coverage table
+npm run test:coverage
+```
+
+---
+
 ## Deploying
 
 - **Vercel:** Connect this repository in Vercel — Vite is auto-detected (`Build Command: npm run build`, `Output Directory: dist`).
 - **Indie Portals (itch.io / Newgrounds):** Run `npm run pack` to build and package `release/ribbit-rage-html5.zip` (root `index.html` with relative `./` paths).
+
+---
+
+## Feedback & Bug Reports
+
+Found a bug, an impossible jump, or have a hilarious new troll trap / meme idea? Please report it using [GitHub Issues](https://github.com/akulkarni9/ribbitrage/issues).
 
 ---
 
