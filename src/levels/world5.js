@@ -430,7 +430,6 @@ export const WORLD_5_LEVELS = {
     ],
     initialMemes: [
       { behavior: 'booChase', col: 42, row: 8, w: 32, h: 22, speed: 84, caption: 'BOO!', portrait: 'boo' },
-      { behavior: 'booChase', col: 88, row: 5.5, w: 32, h: 22, speed: 74, caption: 'GASLIT!', portrait: 'boo' },
     ],
     triggers: [
       {

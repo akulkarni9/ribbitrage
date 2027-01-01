@@ -1267,6 +1267,15 @@ class RibbitRageGame {
     if (level.goal) level.goal.update(dt);
     if (level.boss && level.boss.alive) {
       level.boss.update(dt, this.player, level, this.camera, this.eventBus);
+      if (level.boss.engaged) {
+        // Banish trailing hallway Boo ghosts once the boss showdown begins
+        for (const m of level.memes) {
+          if (m.active && m.behavior === 'booChase') {
+            m.active = false;
+            this._spawnDust(m.cx, m.cy, 8, '#c084fc');
+          }
+        }
+      }
     }
     for (const h of level.hazards) h.update(dt, level, this.player, this.camera, this.eventBus);
     for (const m of level.memes) m.update(dt, this.player, level, this.camera, this.eventBus);
