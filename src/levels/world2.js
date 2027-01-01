@@ -514,12 +514,12 @@ export const WORLD_2_LEVELS = {
     },
     dynamicHazards: [
       { kind: 'thwomp', col: 18, row: 4, floorRow: 13.3 },
-      { kind: 'saw', col: 34, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 84 },
+      { kind: 'saw', col: 34, row: 11.5, patrolAxis: 'y', patrolMinRow: 10, patrolMaxRow: 14.5, speed: 66 },
       { kind: 'popSpike', col: 54, row: 14, cycleTicks: 92, phaseOffset: 15 },
       { kind: 'thwomp', col: 76, row: 4, floorRow: 13.3 },
     ],
     initialMemes: [
-      { behavior: 'slideBounce', col: 33, row: 10.6, w: 50, h: 20, vx: -95, targetX: 28 * 16, targetY: 40 * 16 - 50, caption: 'STAMPEDE!' },
+      { behavior: 'slideBounce', col: 33, row: 9.2, w: 50, h: 20, vx: -75, targetX: 28 * 16, targetY: 40 * 16 - 50, caption: 'STAMPEDE!' },
       { behavior: 'slideBounce', col: 70, row: 13.6, w: 54, h: 22, vx: -105, targetX: 66 * 16, targetY: 79 * 16 - 54, caption: 'NO ESCAPE' },
     ],
     tileTags: [
