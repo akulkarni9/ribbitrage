@@ -472,8 +472,11 @@ export const WORLD_6_LEVELS = {
       g.ground(70, 88);
       g.spikes(78, 79, 14, '^');
       g.lava(89, 92);
-      // Act 5 (World 6): Emperor Ribbit Mega-Boss Throne Room + crown flagpole
+      // Act 5 (World 6): Emperor Ribbit Mega-Boss Throne Room + battle platforms + crown flagpole
       g.ground(93, 115);
+      g.plat(96, 99, 11, 'B');   // Left throne platform (above fake CLEAR! bonk)
+      g.plat(102, 105, 8, 'B');  // Center high-ground perch for dive-stomps
+      g.plat(108, 111, 11, 'B'); // Right throne platform
       g.spawn(2, 14);
       g.goal(106, 14);
     }),
@@ -503,7 +506,7 @@ export const WORLD_6_LEVELS = {
       { kind: 'firebar', col: 46, row: 12, armCount: 4, orbitSpeed: 2.2 },
       { kind: 'saw', col: 78, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 13.5, speed: 78 },
       { kind: 'firebar', col: 84, row: 12, armCount: 4, orbitSpeed: -2.4 },
-      { kind: 'rocket', col: 114, row: 11.5, vx: -158, minCol: 8 },
+      { kind: 'rocket', col: 91, row: 11.5, vx: -158, minCol: 8 },
       { kind: 'trollCloud', col: 30, row: 2.2, patrolMinCol: 22, patrolMaxCol: 44, speed: 68, dropInterval: 94, payload: 'spiny' },
     ],
     initialMemes: [
