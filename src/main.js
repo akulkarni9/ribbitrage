@@ -424,7 +424,7 @@ class RibbitRageGame {
     };
   }
 
-  loadLevel(levelNum, { showIntro = true, clearCarryover = false } = {}) {
+  loadLevel(levelNum, { showIntro = true, clearCarryover = false, clearCheckpoint = showIntro } = {}) {
     if (!this.isLevelUnlocked(levelNum)) {
       const world = Math.ceil(levelNum / 10);
       if (!this.isWorldUnlocked(world)) {
@@ -446,6 +446,8 @@ class RibbitRageGame {
 
     if (clearCarryover) {
       this.carryoverByLevel.delete(levelNum);
+    }
+    if (clearCheckpoint) {
       this.activeCheckpoint = null;
     }
 
