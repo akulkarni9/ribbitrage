@@ -75,11 +75,109 @@ npm run test:coverage
 
 # 5. Build production bundle (outputs to dist/)
 npm run build
+
+# 6. Build & zip portal-ready HTML5 bundle (outputs to release/ribbit-rage-html5.zip)
+npm run pack
 ```
 
 ---
 
 ## Architecture
+
+Ribbit Rage separates **deterministic engine systems**, **entity state**, and **declarative level data**, connected through a central `EventBus` and driven by a fixed 60 Hz timestep loop (zero `setTimeout`/`setInterval` calls in gameplay logic).
+
+### System Architecture
+
+```mermaid
+flowchart TD
+    subgraph UI["Browser & Cabinet UI"]
+        HTML["index.html + styles.css"]
+        Canvas["HTML5 Canvas 2D (576x320 HiDPI)"]
+        TouchPad["Multi-Touch Gamepad (Mobile/Tablet)"]
+        GifPopup["Laughing GIF Popup (public/gifs/*.gif)"]
+    end
+
+    subgraph Core["Core Runtime (src/core & src/main.js)"]
+        Main["RibbitRageGame Coordinator"]
+        Loop["GameLoop (rAF + 60Hz Accumulator)"]
+        State["GameState FSM (TITLE / OVERWORLD / WORLD_MAP / INTRO / PLAYING / DYING / CLEAR)"]
+        Sched["ActionScheduler (Tick Queue)"]
+        Cam["Camera (Mario Pan + Shake)"]
+        Bus["EventBus (Pub/Sub)"]
+    end
+
+    subgraph Systems["Decoupled Systems (src/systems)"]
+        Input["InputSystem (Keyboard + Pointer + Touch)"]
+        Physics["PhysicsSystem (AABB, Coyote, Buffer, Boss Stomp)"]
+        Trigger["TriggerSystem (Zones, Idle, Bonks, Streaks)"]
+        Render["RenderSystem + Sprites"]
+        Audio["AudioSystem (Web Audio 8-Bit Synth)"]
+    end
+
+    subgraph Data["Level & Content Pipeline (src/levels)"]
+        Catalog["Catalog + Difficulty + WorldMap"]
+        Levels["world1..world6 (60 Levels) + subLevels"]
+        Loader["LevelLoader (Grid + Dynamic Traps + Mystery Boxes)"]
+        Roasts["MemeRegistry + LaughGifRegistry"]
+    end
+
+    subgraph Entities["Live Entities (src/entities)"]
+        Player["Player"]
+        Tile["Tile"]
+        Hazard["Hazard + Goal"]
+        Meme["LethalMeme"]
+        Boss["Boss (Mini-Boss & Emperor Ribbit)"]
+    end
+
+    subgraph Persist["Persistence (src/state)"]
+        Save["SaveManager (localStorage)"]
+    end
+
+    HTML --> Main
+    TouchPad --> Input
+    Loop --> Main
+    Main --> State
+    Main --> Sched
+    Main --> Cam
+    Main --> Input
+    Main --> Physics
+    Main --> Trigger
+    Main --> Render
+    Main --> Audio
+    Main --> Save
+
+    Catalog --> Loader
+    Levels --> Loader
+    Loader --> Entities
+    Main --> Entities
+
+    Physics --> Bus
+    Trigger --> Bus
+    Input --> Bus
+    Boss --> Bus
+    Bus --> Main
+    Bus --> Audio
+
+    Roasts --> GifPopup
+    Roasts --> Meme
+    Render --> Canvas
+```
+
+### Fixed 60 Hz Gameplay Tick Loop
+
+```mermaid
+flowchart LR
+    RAF["requestAnimationFrame"] --> Acc["Fixed 60Hz Accumulator (dt = 1/60s)"]
+    Acc --> Sched["ActionScheduler & Timers"]
+    Sched --> Phys["PhysicsSystem (Move, AABB, Coins, Pipes, Boss)"]
+    Phys --> Ent["Update Tiles, Hazards, LethalMemes, Boss"]
+    Ent --> Trig["TriggerSystem (Trap Events)"]
+    Trig --> Cam["Camera Follow & Shake"]
+    Cam --> End["InputSystem.endTick()"]
+    End --> Draw["RenderSystem (HiDPI Canvas + HUD)"]
+```
+
+### Project Structure
 
 ```text
 ├── index.html
@@ -101,7 +199,7 @@ npm run build
 ## Deploying
 
 - **Vercel:** Connect this repository in Vercel — Vite is auto-detected (`Build Command: npm run build`, `Output Directory: dist`).
-- **Indie Portals (itch.io / Newgrounds):** Run `npm run build` and zip the contents of `dist/`. Relative asset paths (`base: './'`) are already configured.
+- **Indie Portals (itch.io / Newgrounds):** Run `npm run pack` to build and package `release/ribbit-rage-html5.zip` (root `index.html` with relative `./` paths).
 
 ---
 
