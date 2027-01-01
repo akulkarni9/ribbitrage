@@ -4,7 +4,7 @@
  * Served statically from /gifs/ (public/gifs/*.gif) — 100% original & offline-safe.
  */
 export const LAUGH_GIFS = [
-  // Spike / saw / Thwomp / rocket traps
+  // Spike / saw / popSpike traps
   {
     id: 'spike-ouch',
     src: './gifs/spike-ouch.gif',
@@ -19,7 +19,7 @@ export const LAUGH_GIFS = [
     alt: 'Smug frog pointing and laughing at player',
     badge: 'GET REKT!',
     accent: '#ffd43b',
-    reasons: ['spike', 'default'],
+    reasons: ['spike', 'thwomp', 'default'],
   },
   {
     id: 'skull-cackle',
@@ -27,7 +27,27 @@ export const LAUGH_GIFS = [
     alt: 'Skull rattling jaw and cackling',
     badge: 'RIP BOZO!',
     accent: '#e2e8f0',
-    reasons: ['spike', 'lava'],
+    reasons: ['spike', 'lava', 'rocket'],
+  },
+
+  // Stone Thwomp crushers
+  {
+    id: 'thwomp-squish',
+    src: './gifs/thwomp-squish.gif',
+    alt: 'Angry stone Thwomp slamming frog flat with dust clouds',
+    badge: 'SQUISHED!',
+    accent: '#94a3b8',
+    reasons: ['thwomp'],
+  },
+
+  // Homing / looping Rockets
+  {
+    id: 'rocket-boom',
+    src: './gifs/rocket-boom.gif',
+    alt: 'Angry rocket exploding into fireball leaving a sooty blinking frog',
+    badge: 'KABOOM!',
+    accent: '#f97316',
+    reasons: ['rocket'],
   },
 
   // Troll Cloud ambush drops
@@ -66,6 +86,16 @@ export const LAUGH_GIFS = [
     badge: 'CRISPY!',
     accent: '#f97316',
     reasons: ['lava'],
+  },
+
+  // Fake power-up stars
+  {
+    id: 'star-zap',
+    src: './gifs/star-zap.gif',
+    alt: 'Winking fake golden star zapping frog with lightning',
+    badge: 'SIKE STAR!',
+    accent: '#fde047',
+    reasons: ['star'],
   },
 
   // Fool's Gold coins & fake power-up stars
@@ -147,6 +177,14 @@ export const LAUGH_GIFS = [
     alt: 'Emperor Ribbit cackling in flames',
     badge: 'BOW DOWN!',
     accent: '#f97316',
+    reasons: ['boss'],
+  },
+  {
+    id: 'boss-pancake',
+    src: './gifs/boss-pancake.gif',
+    alt: 'Crowned boss stomping frog into a dizzy pancake',
+    badge: 'FLAT FROG!',
+    accent: '#ff595e',
     reasons: ['boss'],
   },
 ];

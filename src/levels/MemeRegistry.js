@@ -62,6 +62,16 @@ const ROASTS_BY_REASON = {
     'FORECAST: 100% CHANCE OF TROLL! ({streak}x)',
     'THAT CLOUD HAD PERSONAL BEEF!',
   ],
+  thwomp: [
+    'THWOMP TURNED YOU INTO FROG PANCAKE! (#{totalDeaths})',
+    'LOOK UP BEFORE WALKING UNDER STONE! ({streak}x)',
+    'SQUISHED FLAT!',
+  ],
+  rocket: [
+    'EXPRESS ROCKET DELIVERY! (#{totalDeaths})',
+    'DIDN\'T SEE THAT MISSILE COMING? ({streak}x)',
+    'BOOM! CRISPY AMPHIBIAN!',
+  ],
 };
 
 const CARRYOVER_CAPTIONS = [

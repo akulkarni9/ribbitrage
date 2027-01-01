@@ -459,7 +459,15 @@ export class LevelLoader {
       floorY: spec.floorRow !== undefined ? (spec.floorRow + rowOffset) * TILE_SIZE : spec.floorY,
       minX: spec.minCol !== undefined ? spec.minCol * TILE_SIZE : spec.minX,
       maxX: spec.maxCol !== undefined ? spec.maxCol * TILE_SIZE : spec.maxX,
-      reason: spec.reason || (spec.kind === 'firebar' ? 'lava' : 'spike'),
+      reason:
+        spec.reason ||
+        (spec.kind === 'firebar'
+          ? 'lava'
+          : spec.kind === 'thwomp'
+            ? 'thwomp'
+            : spec.kind === 'rocket'
+              ? 'rocket'
+              : 'spike'),
     });
   }
 
