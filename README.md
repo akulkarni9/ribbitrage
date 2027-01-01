@@ -16,11 +16,12 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 ## Highlights
 
 - **60 Handcrafted Levels Across 6 Worlds** — Monotonically scaling difficulty from `1-1` through `6-10`, connected by a classic Mario-style Overworld Path Map and zoomed-out Progress Map.
+- **Midway Checkpoint Mini-Flags** — Every main level features a midway checkpoint flag placed on guaranteed safe ground; touching it raises the green/gold pennant (`+250` pts) and respawns you there if you get trapped later (`R` performs a full room reset).
 - **5 World Mini-Bosses + 3-Phase Mega-Boss** — Every `X-10` gauntlet ends with a crowned boss guarding a locked flagpole barrier, culminating in **Emperor Ribbit** (Level 60).
 - **Tight Retro Platformer Game Feel** — Fixed 60 Hz physics loop, coyote time, jump buffering, variable jump height, double jump, corner correction, and `< 200ms` instant respawns.
-- **Troll Mechanics & Dynamic Traps** — Invisible Kaizo blocks, trapped Mystery `?` Boxes (troll mushrooms, homing purple mushrooms, bouncing fake stars), Fool's Gold & Tax Coins, warp-pipe sub-levels, patrolling saws, Thwomps, rotating firebars, pop-up spikes, rockets, carryover roasts, gravity flips, control inversions, and fleeing/betraying flagpoles.
-- **Animated Laughing GIF Roasts** — 20 cause-matched original pixel-art `.gif` reaction cards pop up on death (spikes, Thwomps, rockets, clouds, pits, lava, coins, mushrooms, fake stars, memes, timeouts, and bosses).
-- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 20 synthesized retro SFX.
+- **Troll Mechanics & Dynamic Traps** — Invisible Kaizo blocks, **trap-throwing Troll Clouds** (innocent sky clouds that smirk, spark lightning, and drop spikes, bouncing stars, or sliding mushrooms), trapped Mystery `?` Boxes (troll mushrooms, homing purple mushrooms, bouncing fake stars), Fool's Gold & Tax Coins, warp-pipe sub-levels, patrolling saws, Thwomps, rotating firebars, pop-up spikes, rockets, carryover roasts, gravity flips, control inversions, and fleeing/betraying flagpoles.
+- **20 Cause-Matched Animated Laughing GIFs** — Original 64×64 pixel-art `.gif` reaction cards strictly matched to all 13 death causes (`spike`, `thwomp`, `rocket`, `cloud`, `pit`, `lava`, `coin`, `mushroom`, `star`, `meme`, `hud`, `timeout`, and `boss`) so every knockout shows a relevant roast without back-to-back repeats.
+- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 21 synthesized retro SFX (including checkpoint chimes, boss impacts, and mocking death chuckles).
 - **Auto-Adaptive Controls** — Clean keyboard controls on laptops/PCs; automatic multi-touch on-screen gamepad (`<`, `v PIPE`, `>`, `JUMP ×2`) on phones and tablets.
 
 ---
@@ -29,10 +30,10 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 
 | World | Name | Biome & Signature Twists | X-10 Boss |
 | :---: | :--- | :--- | :--- |
-| **1** | Hop & Pray Hills | Overworld — vanishing bricks, Kaizo blocks, warp-pipe sub-levels | King Ribbit-Trap |
+| **1** | Hop & Pray Hills | Overworld — vanishing bricks, Kaizo blocks, Troll Clouds, warp-pipe sub-levels | King Ribbit-Trap |
 | **2** | Toadally Unfair Tunnels | Underground — slamming Impact-font memes gain lethal hitboxes | Lord Bonk |
-| **3** | Leap of Nope | Sky — crumbling bridges, Carryover Roasts (persist across respawns) | Captain Cloud-Roast |
-| **4** | Butter-Feet Peaks | Ice — slippery traction, flipping conveyors, ceiling gravity flips | General Frostbite |
+| **3** | Leap of Nope | Sky — crumbling bridges, Troll Clouds, Carryover Roasts (persist across respawns) | Captain Cloud-Roast |
+| **4** | Butter-Feet Peaks | Ice — slippery traction, flipping conveyors, Troll Clouds, ceiling gravity flips | General Frostbite |
 | **5** | Croak & Dagger Manor | Ghost House — Boo-memes, fake clear banners, control inversions | Duke Gaslight |
 | **6** | Crispy Frog Castle | Lava Castle — weaponized falling HUD, Level 60 grand remix | **Emperor Ribbit** *(Mega-Boss)* |
 
@@ -108,7 +109,7 @@ flowchart TD
 
     subgraph Systems["Decoupled Systems (src/systems)"]
         Input["InputSystem (Keyboard + Pointer + Touch)"]
-        Physics["PhysicsSystem (AABB, Coyote, Buffer, Boss Stomp)"]
+        Physics["PhysicsSystem (AABB, Coyote, Buffer, Checkpoints, Boss Stomp)"]
         Trigger["TriggerSystem (Zones, Idle, Bonks, Streaks)"]
         Render["RenderSystem + Sprites"]
         Audio["AudioSystem (Web Audio 8-Bit Synth)"]
@@ -117,14 +118,14 @@ flowchart TD
     subgraph Data["Level & Content Pipeline (src/levels)"]
         Catalog["Catalog + Difficulty + WorldMap"]
         Levels["world1..world6 (60 Levels) + subLevels"]
-        Loader["LevelLoader (Grid + Dynamic Traps + Mystery Boxes)"]
-        Roasts["MemeRegistry + LaughGifRegistry"]
+        Loader["LevelLoader (Grid + Dynamic Traps + Troll Clouds + Checkpoints + Mystery Boxes)"]
+        Roasts["MemeRegistry + LaughGifRegistry (20 Cause-Matched GIFs)"]
     end
 
     subgraph Entities["Live Entities (src/entities)"]
         Player["Player"]
         Tile["Tile"]
-        Hazard["Hazard + Goal"]
+        Hazard["Hazard + TrollCloud + Checkpoint + Goal"]
         Meme["LethalMeme"]
         Boss["Boss (Mini-Boss & Emperor Ribbit)"]
     end
@@ -169,7 +170,7 @@ flowchart TD
 flowchart LR
     RAF["requestAnimationFrame"] --> Acc["Fixed 60Hz Accumulator (dt = 1/60s)"]
     Acc --> Sched["ActionScheduler & Timers"]
-    Sched --> Phys["PhysicsSystem (Move, AABB, Coins, Pipes, Boss)"]
+    Sched --> Phys["PhysicsSystem (Move, AABB, Coins, Pipes, Checkpoints, Boss)"]
     Phys --> Ent["Update Tiles, Hazards, LethalMemes, Boss"]
     Ent --> Trig["TriggerSystem (Trap Events)"]
     Trig --> Cam["Camera Follow & Shake"]
@@ -183,15 +184,17 @@ flowchart LR
 ├── index.html
 ├── styles.css                    # Arcade cabinet framing, HiDPI layout, responsive touch UI
 ├── vite.config.js                # Relative base ('./') for Vercel & indie portals (itch.io)
-├── public/gifs/                  # 20 original animated 64x64 pixel-art laughing GIFs
+├── public/
+│   ├── favicon.svg / favicon-32x32.png / apple-touch-icon.png  # Pixel-art frog icons
+│   └── gifs/                     # 20 cause-matched animated 64x64 pixel-art laughing GIFs
 ├── src/
 │   ├── main.js                   # Top-level RibbitRageGame coordinator
 │   ├── core/                     # Fixed 60Hz GameLoop, FSM GameState, EventBus, Camera, ActionScheduler
-│   ├── entities/                 # Entity, Player, Tile, Hazard, LethalMeme, Boss
+│   ├── entities/                 # Entity, Player, Tile, Hazard (incl. TrollCloud), LethalMeme, Boss
 │   ├── systems/                  # InputSystem, PhysicsSystem, TriggerSystem, RenderSystem, Sprites, AudioSystem
 │   ├── levels/                   # 60 levels (world1–world6), subLevels, Catalog, Difficulty, LevelLoader, WorldMap, MemeRegistry, LaughGifRegistry
 │   └── state/                    # SaveManager (localStorage persistence)
-└── tests/                        # 43 Node test runner unit & integration tests (~99.8% line coverage)
+└── tests/                        # 46 Node test runner unit & integration tests (~99.6% line coverage)
 ```
 
 ---
