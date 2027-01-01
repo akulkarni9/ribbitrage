@@ -486,9 +486,10 @@ export const WORLD_2_LEVELS = {
       g.set(22, 11, '?');
       g.coins(42, 44, 12, 'o');
       g.set(45, 12, '%');
-      // Section 2: Crumble bridge + sliding meme
+      // Section 2: Crumble bridge + mid stable brick perch + sliding meme
       g.gap(28, 39);
-      g.plat(29, 32, 14, 'C');
+      g.plat(29, 31, 14, 'C');
+      g.plat(32, 33, 14, 'B');
       g.plat(35, 38, 13, 'C');
       // Section 3: Pipe gauntlet + zooming memes
       g.pipe(46, 2);
