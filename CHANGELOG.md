@@ -2,6 +2,16 @@
 
 All notable changes to **Ribbit Rage** are documented in this file.
 
+## [v1.0.1] - 2027-01-01
+
+Polish, boss-arena balance, SEO & social preview cards, and Node 24 CI upgrade.
+
+### Improvements & Fixes
+- **Level `5-10` Boss Arena Polish:** Added an elevated brick platform above the slamming fake `CLEAR!` bonk plus a far-side arena platform for stomping flying **Duke Gaslight**, shifted the rocket patrol before the arena, and removed the extra arena ghost.
+- **Cleaner Boss Showdowns (`5-10` & `6-10`):** Any lingering hallway `booChase` ghosts now automatically poof away once a boss engages so every boss battle is a pure 1v1 showdown.
+- **SEO & Social Sharing:** Added Google `VideoGame` JSON-LD structured data, `1200×630` Open Graph / Twitter preview banner (`og-image.png`), `sitemap.xml`, `robots.txt`, `manifest.webmanifest`, and Google Search Console verification.
+- **Zero-Warning Releases:** Upgraded `.github/workflows/release.yml` to `actions/checkout@v6`, `actions/setup-node@v6`, and Node.js 24.
+
 ## [v1.0.0] - 2027-01-01
 
 First stable public release of **Ribbit Rage** — a 60-level retro Super Mario–inspired lethal-meme troll platformer built in pure Vanilla JavaScript, HTML5 Canvas 2D, and Web Audio API.
