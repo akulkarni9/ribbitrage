@@ -3,6 +3,7 @@ import { Boss } from '../entities/Boss.js';
 import { Goal, Hazard } from '../entities/Hazard.js';
 import { LethalMeme } from '../entities/LethalMeme.js';
 import { Tile } from '../entities/Tile.js';
+import { aabbOverlap } from '../systems/PhysicsSystem.js';
 import { getDifficultyProfile } from './Difficulty.js';
 
 /**
@@ -339,6 +340,23 @@ export class LevelLoader {
         })
       : null;
 
+    // Midway Checkpoint Mini-Flag on every main level (skipped on short sub-levels)
+    const checkpoint = definition.isSubLevel
+      ? null
+      : this._buildCheckpoint({
+          grid,
+          cols,
+          rows,
+          tiles,
+          hazards,
+          memes,
+          spawn,
+          goal,
+          triggers,
+          definition,
+          rowOffset,
+        });
+
     return {
       ...meta,
       difficulty,
@@ -348,6 +366,7 @@ export class LevelLoader {
       worldHeight: rows * TILE_SIZE,
       timeLimitSec,
       spawn,
+      checkpoint,
       goal,
       boss,
       tiles,
@@ -501,5 +520,154 @@ export class LevelLoader {
         tile.mysteryType = trapPool[(levelNum + idx) % trapPool.length];
       }
     });
+  }
+
+  _buildCheckpoint({ grid, cols, rows, tiles, hazards, memes, spawn, goal, triggers, definition, rowOffset }) {
+    if (definition.checkpoint) {
+      const c = definition.checkpoint.col;
+      const r = definition.checkpoint.row + rowOffset;
+      return {
+        x: c * TILE_SIZE,
+        y: (r - 1) * TILE_SIZE,
+        w: TILE_SIZE,
+        h: TILE_SIZE * 2,
+        col: c,
+        row: r,
+        spawnX: c * TILE_SIZE + 1,
+        spawnY: r * TILE_SIZE + (TILE_SIZE - 14),
+        activated: false,
+      };
+    }
+
+    // Never place a checkpoint on tiles slated to vanish or slide away
+    const unstableTags = new Set();
+    const gravityFlips = [];
+    for (const trig of triggers) {
+      const actions = Array.isArray(trig.do) ? trig.do : [trig.do];
+      for (const a of actions) {
+        if ((a.type === 'vanishTiles' || a.type === 'slideTiles') && a.tag) {
+          unstableTags.add(a.tag);
+        }
+        if (a.type === 'flipGravity' && trig.when === 'xPast' && trig.col !== undefined) {
+          gravityFlips.push({ col: trig.col, dir: a.dir ?? -1 });
+        }
+      }
+    }
+    gravityFlips.sort((a, b) => a.col - b.col);
+
+    const tileAt = new Map();
+    for (const t of tiles) {
+      tileAt.set(`${t.col},${t.row}`, t);
+    }
+
+    const gravityAtCol = (c) => {
+      let g = 1;
+      for (const f of gravityFlips) {
+        if (f.col <= c) g = f.dir;
+      }
+      return g;
+    };
+
+    const spawnCol = Math.round(spawn.x / TILE_SIZE);
+    const goalCol = goal ? Math.round(goal.x / TILE_SIZE) : cols - 4;
+    const minCol = Math.min(goalCol - 4, spawnCol + 6);
+    const maxCol = Math.max(minCol, goalCol - 6);
+    const midCol = Math.floor((spawnCol + goalCol) * 0.5);
+    const stableGroundChars = new Set(['#', 'B', 'I']);
+
+    const tryColumn = (c, allowCrumble = false) => {
+      if (c < minCol || c > maxCol) return null;
+      if (gravityAtCol(c) !== 1) return null;
+
+      for (let groundRow = rows - 1; groundRow >= 4; groundRow--) {
+        const ch = grid[groundRow]?.[c];
+        const isStable = stableGroundChars.has(ch) || (allowCrumble && (ch === 'C' || ch === '>' || ch === '<'));
+        if (!isStable) continue;
+
+        const groundTile = tileAt.get(`${c},${groundRow}`);
+        if (groundTile && groundTile.tag && unstableTags.has(groundTile.tag)) continue;
+
+        const standRow = groundRow - 1;
+        const aboveRow = groundRow - 2;
+        if (aboveRow < 2) continue;
+        const chStand = grid[standRow]?.[c];
+        const chAbove = grid[aboveRow]?.[c];
+        if ((chStand !== '.' && chStand !== ' ') || (chAbove !== '.' && chAbove !== ' ')) continue;
+
+        const spawnBox = {
+          x: c * TILE_SIZE + 1,
+          y: standRow * TILE_SIZE + (TILE_SIZE - 14),
+          w: 13,
+          h: 14,
+        };
+        const dangerBox = {
+          x: c * TILE_SIZE - 8,
+          y: (standRow - 1) * TILE_SIZE,
+          w: TILE_SIZE + 16,
+          h: TILE_SIZE * 2,
+        };
+
+        let blocked = false;
+        for (const t of tiles) {
+          if (t.solid && aabbOverlap(spawnBox, t)) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        for (const h of hazards) {
+          if (h.kind === 'trollCloud' || h.kind === 'rocket') continue;
+          if (h.hitsPlayer(spawnBox) || aabbOverlap(dangerBox, h)) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        for (const m of memes) {
+          if (aabbOverlap(spawnBox, m)) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        return {
+          x: c * TILE_SIZE,
+          y: (standRow - 1) * TILE_SIZE,
+          w: TILE_SIZE,
+          h: TILE_SIZE * 2,
+          col: c,
+          row: standRow,
+          spawnX: spawnBox.x,
+          spawnY: spawnBox.y,
+          activated: false,
+        };
+      }
+      return null;
+    };
+
+    // Pass 1: Search outward from horizontal midpoint for a 100% stable solid platform
+    for (let d = 0; d <= cols; d++) {
+      const right = tryColumn(midCol + d, false);
+      if (right) return right;
+      if (d > 0) {
+        const left = tryColumn(midCol - d, false);
+        if (left) return left;
+      }
+    }
+
+    // Fallback: allow conveyor/crumble if an entire level has no static mid ground
+    for (let d = 0; d <= cols; d++) {
+      const right = tryColumn(midCol + d, true);
+      if (right) return right;
+      if (d > 0) {
+        const left = tryColumn(midCol - d, true);
+        if (left) return left;
+      }
+    }
+
+    return null;
   }
 }

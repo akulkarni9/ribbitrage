@@ -306,6 +306,7 @@ test('AudioSystem unlocks Web Audio graph, plays all SFX, steps 6 world chiptune
       'bossHit',
       'bossDefeat',
       'laugh',
+      'checkpoint',
       'unknownSfx',
     ];
     for (const sfx of allSfx) audio.play(sfx);

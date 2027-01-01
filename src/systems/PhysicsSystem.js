@@ -295,6 +295,12 @@ export class PhysicsSystem {
       }
     }
 
+    // Check midway checkpoint mini-flag
+    if (level.checkpoint && !level.checkpoint.activated && aabbOverlap(player, level.checkpoint)) {
+      level.checkpoint.activated = true;
+      this.eventBus.emit('level:checkpoint', { checkpoint: level.checkpoint });
+    }
+
     // Check goal flagpole / warp pipe (locked behind barrier while boss is alive!)
     if (level.goal && level.goal.active && !level.goal.isIntangible && aabbOverlap(player, level.goal)) {
       if (level.boss && level.boss.alive) {

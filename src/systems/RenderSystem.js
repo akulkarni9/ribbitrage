@@ -195,6 +195,11 @@ export class RenderSystem {
       this._drawPill(ctx, ex - 20, ey, 40, 11, '#14532d', '#86efac', 'EXIT');
     }
 
+    // 3c. Midway Checkpoint Mini-Flag
+    if (level.checkpoint) {
+      this._drawCheckpoint(ctx, level.checkpoint, camX, camY, game.tickCount);
+    }
+
     // 4. Goal Flagpole / Castle (with pulsing barrier shield while Boss is alive!)
     if (level.goal && level.goal.active) {
       this._drawGoal(ctx, level.goal, camX, camY, game.tickCount, Boolean(level.boss && level.boss.alive));
@@ -525,6 +530,44 @@ export class RenderSystem {
       default:
         ctx.fillStyle = theme.brick;
         ctx.fillRect(x, y, s, s);
+    }
+  }
+
+  _drawCheckpoint(ctx, cp, camX, camY, tick) {
+    const sx = Math.round(cp.x - camX);
+    const sy = Math.round(cp.y - camY);
+    if (sx + 28 < -16 || sx > VIRTUAL_WIDTH + 16) return;
+
+    const poleTop = sy + 4;
+    const baseY = sy + cp.h;
+
+    // Compact stone pedestal
+    ctx.fillStyle = cp.activated ? '#2f9e44' : '#475569';
+    ctx.fillRect(sx + 4, baseY - 6, 8, 6);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx + 4.5, baseY - 5.5, 7, 5);
+
+    // Slim white mini-pole + finial orb
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(sx + 7, poleTop + 3, 2, cp.h - 13);
+    ctx.fillStyle = cp.activated ? '#ffd43b' : '#94a3b8';
+    ctx.fillRect(sx + 6, poleTop, 4, 4);
+
+    // Mini pennant: half-mast gray before touch, raised neon-green & gold when reached!
+    const flagY = cp.activated ? poleTop + 4 : poleTop + 13;
+    const wave = cp.activated ? Math.floor(tick / 8) % 2 : 0;
+    ctx.fillStyle = cp.activated ? '#40c057' : '#94a3b8';
+    ctx.fillRect(sx + 9, flagY, 11, 7);
+    ctx.fillRect(sx + 20, flagY + 1 + wave, 3, 5);
+    ctx.fillStyle = cp.activated ? '#ffd43b' : '#e2e8f0';
+    ctx.fillRect(sx + 12, flagY + 2, 3, 3);
+
+    // Subtle celebration twinkle above activated checkpoint
+    if (cp.activated && tick % 24 < 12) {
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(sx + 3, poleTop - 3, 2, 2);
+      ctx.fillRect(sx + 13, poleTop - 2, 2, 2);
     }
   }
 

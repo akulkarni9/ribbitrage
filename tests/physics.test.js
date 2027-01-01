@@ -550,3 +550,35 @@ test('PhysicsSystem handles walls, moving platform carry, corner correction, hea
   physics.update(level, pPit, createMockInput(), cam, FIXED_DT);
   assert.equal(deaths.at(-1).reason, 'pit');
 });
+
+test('Midway checkpoint mini-flag activates once on touch and emits level:checkpoint', () => {
+  const bus = new EventBus();
+  const physics = new PhysicsSystem(bus);
+  const cam = new Camera();
+  cam.configure({ worldWidth: VIRTUAL_WIDTH, worldHeight: VIRTUAL_HEIGHT });
+
+  const hits = [];
+  bus.on('level:checkpoint', ({ checkpoint }) => hits.push(checkpoint));
+
+  const level = createFlatLevel();
+  level.checkpoint = {
+    x: 10 * TILE_SIZE,
+    y: 12 * TILE_SIZE,
+    w: TILE_SIZE,
+    h: TILE_SIZE * 2,
+    col: 10,
+    row: 13,
+    spawnX: 10 * TILE_SIZE + 1,
+    spawnY: 13 * TILE_SIZE + 2,
+    activated: false,
+  };
+
+  const p = new Player(10 * TILE_SIZE, 13 * TILE_SIZE);
+  physics.update(level, p, createMockInput(), cam, FIXED_DT);
+  assert.equal(level.checkpoint.activated, true);
+  assert.equal(hits.length, 1);
+
+  // Touching again does not re-emit
+  physics.update(level, p, createMockInput(), cam, FIXED_DT);
+  assert.equal(hits.length, 1);
+});

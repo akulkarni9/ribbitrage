@@ -66,6 +66,7 @@ class RibbitRageGame {
     this.floatingTexts = [];
     this.lastClearBonus = 0;
     this.toast = null;
+    this.activeCheckpoint = null;
     this.deathGifTicks = 0;
     this.lastLaughGifId = null;
     this._gifUi = {
@@ -365,6 +366,20 @@ class RibbitRageGame {
       this._handleLevelClear();
     });
 
+    this.eventBus.on('level:checkpoint', ({ checkpoint }) => {
+      this.activeCheckpoint = {
+        levelNum: this.currentLevelNum,
+        x: checkpoint.spawnX,
+        y: checkpoint.spawnY,
+        col: checkpoint.col,
+      };
+      this.saveManager.addScore(250);
+      this.audio.play('checkpoint');
+      this._spawnDust(checkpoint.x + 8, checkpoint.y + 12, 14, '#4ade80');
+      this._spawnFloatingText(checkpoint.x + 8, checkpoint.y - 4, '+250 CHECKPOINT!', '#4ade80');
+      this.showToast('CHECKPOINT REACHED!', 'smugFrog', 75, '#4ade80');
+    });
+
     this.eventBus.on('goal:locked', ({ boss }) => {
       this.audio.play('bonk');
       this.showToast(`DEFEAT ${boss.name} FIRST! (STOMP ITS HEAD!)`, 'skull', 80, '#ff595e');
@@ -431,6 +446,7 @@ class RibbitRageGame {
 
     if (clearCarryover) {
       this.carryoverByLevel.delete(levelNum);
+      this.activeCheckpoint = null;
     }
 
     this.scheduler.cancelByTag('level');
@@ -445,13 +461,34 @@ class RibbitRageGame {
 
     if (this.currentLevelNum !== levelNum) {
       this.levelDeathStreak = 0;
+      this.activeCheckpoint = null;
     }
     this.currentLevelNum = levelNum;
 
     const persistentMemes = this.carryoverByLevel.get(levelNum) || [];
     this.currentLevel = this.levelLoader.load(def, persistentMemes);
     this.remainingTicks = this.currentLevel.timeLimitSec * 60;
-    this.player = new Player(this.currentLevel.spawn.x, this.currentLevel.spawn.y);
+
+    // Respawn at midway mini-flag if already reached in this level!
+    const cp =
+      this.activeCheckpoint && this.activeCheckpoint.levelNum === levelNum
+        ? this.activeCheckpoint
+        : null;
+    const startX = cp ? cp.x : this.currentLevel.spawn.x;
+    const startY = cp ? cp.y : this.currentLevel.spawn.y;
+    if (cp) {
+      if (this.currentLevel.checkpoint) {
+        this.currentLevel.checkpoint.activated = true;
+      }
+      // Pre-mark already-passed xPast triggers behind the checkpoint so Section 1 doesn't refire
+      for (const t of this.currentLevel.triggers) {
+        if (t.when === 'xPast' && t.col !== undefined && t.col < cp.col) {
+          t.fired = true;
+        }
+      }
+    }
+
+    this.player = new Player(startX, startY);
 
     this.camera.configure({
       worldWidth: this.currentLevel.worldWidth,
@@ -565,6 +602,10 @@ class RibbitRageGame {
 
     const distFromSpawn = Math.hypot(clampedX - level.spawn.x, clampedY - level.spawn.y);
     if (distFromSpawn < PHYSICS.SPAWN_SAFE_RADIUS) return;
+    if (this.activeCheckpoint && this.activeCheckpoint.levelNum === level.levelNum) {
+      const distFromCp = Math.hypot(clampedX - this.activeCheckpoint.x, clampedY - this.activeCheckpoint.y);
+      if (distFromCp < PHYSICS.SPAWN_SAFE_RADIUS) return;
+    }
 
     const info = getCarryoverCaption(roastVars);
     const steppingStone = level.carryoverSteppingStone;
@@ -636,6 +677,7 @@ class RibbitRageGame {
     }
 
     this.state.transition(STATES.CLEAR);
+    this.activeCheckpoint = null;
     this.scheduler.cancelByTag('level');
     this.saveManager.recordClear(this.currentLevelNum);
 

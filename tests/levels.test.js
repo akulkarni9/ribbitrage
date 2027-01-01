@@ -313,3 +313,38 @@ test('Every 10th level (1-10..5-10) has a Mini-Boss and Level 60 has the Mega-Bo
     }
   }
 });
+
+test('All 60 levels include a safe midway checkpoint mini-flag on solid ground', () => {
+  const catalog = new LevelCatalog();
+  const loader = new LevelLoader(catalog);
+
+  for (let n = 1; n <= 60; n++) {
+    const loaded = loader.load(ALL_LEVELS[n]);
+    const cp = loaded.checkpoint;
+    assert.ok(cp, `Level ${n} must include a midway checkpoint mini-flag`);
+    assert.equal(cp.activated, false);
+
+    const spawnCol = Math.round(loaded.spawn.x / 16);
+    const goalCol = Math.round(loaded.goal.x / 16);
+    assert.ok(cp.col > spawnCol + 4, `Level ${n} checkpoint too close to spawn`);
+    assert.ok(cp.col < goalCol - 4, `Level ${n} checkpoint too close to goal`);
+
+    // Must have solid ground directly beneath checkpoint
+    const floorUnder = loaded.tiles.some(
+      (t) => t.solid && t.col === cp.col && t.row === cp.row + 1
+    );
+    assert.equal(floorUnder, true, `Level ${n} checkpoint at (${cp.col}, ${cp.row}) missing solid floor`);
+
+    // Must not overlap solid tiles or lethal static hazards
+    const cpBox = { x: cp.spawnX, y: cp.spawnY, w: 13, h: 14 };
+    for (const t of loaded.tiles) {
+      if (t.solid) {
+        assert.equal(aabbOverlap(cpBox, t), false, `Level ${n} checkpoint overlaps solid tile`);
+      }
+    }
+    for (const h of loaded.hazards) {
+      if (h.kind === 'trollCloud' || h.kind === 'rocket') continue;
+      assert.equal(h.hitsPlayer(cpBox), false, `Level ${n} checkpoint overlaps hazard (${h.kind})`);
+    }
+  }
+});

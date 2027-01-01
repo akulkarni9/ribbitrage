@@ -259,6 +259,12 @@ export class AudioSystem {
           this._toneAt(f * 1.25, now + i * 0.075 + 0.02, 0.035, 'square', 0.11);
         });
         break;
+      case 'checkpoint':
+        // Crisp 3-note Mario-style midway flag chime
+        [659.25, 783.99, 1046.5].forEach((f, i) => {
+          this._toneAt(f, now + i * 0.06, i === 2 ? 0.18 : 0.055, 'square', 0.22);
+        });
+        break;
       default:
         break;
     }
