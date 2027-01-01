@@ -579,7 +579,9 @@ export class LevelLoader {
       if (c < minCol || c > maxCol) return null;
       if (gravityAtCol(c) !== 1) return null;
 
-      for (let groundRow = rows - 1; groundRow >= 4; groundRow--) {
+      // Keep checkpoints on playable ground / mid platforms (never on top of high ceilings!)
+      const minGroundRow = Math.max(4, rows - 8);
+      for (let groundRow = rows - 1; groundRow >= minGroundRow; groundRow--) {
         const ch = grid[groundRow]?.[c];
         const isStable = stableGroundChars.has(ch) || (allowCrumble && (ch === 'C' || ch === '>' || ch === '<'));
         if (!isStable) continue;

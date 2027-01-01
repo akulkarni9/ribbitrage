@@ -328,6 +328,7 @@ test('All 60 levels include a safe midway checkpoint mini-flag on solid ground',
     const goalCol = Math.round(loaded.goal.x / 16);
     assert.ok(cp.col > spawnCol + 4, `Level ${n} checkpoint too close to spawn`);
     assert.ok(cp.col < goalCol - 4, `Level ${n} checkpoint too close to goal`);
+    assert.ok(cp.row >= 10, `Level ${n} checkpoint (${cp.col}, ${cp.row}) must not be placed on a high ceiling`);
 
     // Must have solid ground directly beneath checkpoint
     const floorUnder = loaded.tiles.some(

@@ -477,6 +477,7 @@ export const WORLD_6_LEVELS = {
       g.spawn(2, 14);
       g.goal(106, 14);
     }),
+    checkpoint: { col: 73, row: 14 },
     boss: {
       name: 'EMPEROR RIBBIT',
       style: 'mega',
