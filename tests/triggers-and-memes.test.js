@@ -149,7 +149,7 @@ test('MemeRegistry formats dynamic tokens and handles unknown reasons / empty va
 });
 
 test('LaughGifRegistry serves valid GIF89a files and picks non-repeating context GIFs', () => {
-  assert.ok(LAUGH_GIFS.length >= 6);
+  assert.ok(LAUGH_GIFS.length >= 12);
   for (const gif of LAUGH_GIFS) {
     const filePath = path.resolve('public', gif.src.replace(/^\.\//, ''));
     const buf = fs.readFileSync(filePath);
