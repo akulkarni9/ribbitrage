@@ -401,10 +401,12 @@ export const WORLD_5_LEVELS = {
       g.gap(45, 55);
       g.plat(46, 49, 14, 'C');
       g.plat(52, 54, 13, 'C');
-      // Section 4: Fake clear + Duke Gaslight mini-boss arena
+      // Section 4: Fake clear + elevated boss platforms + Duke Gaslight mini-boss arena
       g.pipe(64, 3);
       g.gap(69, 72);
       g.spikes(74, 75, 14, '^');
+      g.plat(74, 79, 11, 'B'); // Elevated platform above the slamming fake CLEAR! bonk
+      g.plat(86, 89, 11, 'B'); // Arena high platform for stomping flying Duke Gaslight
       g.spawn(2, 14);
       g.goal(84, 14);
     }),
@@ -424,7 +426,7 @@ export const WORLD_5_LEVELS = {
       { kind: 'thwomp', col: 23, row: 5, floorRow: 13.3 },
       { kind: 'saw', col: 50, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 90 },
       { kind: 'popSpike', col: 60, row: 14, cycleTicks: 84, phaseOffset: 25 },
-      { kind: 'rocket', col: 94, row: 11.5, vx: -145, minCol: 6 },
+      { kind: 'rocket', col: 72, row: 11.5, vx: -145, minCol: 6 },
     ],
     initialMemes: [
       { behavior: 'booChase', col: 42, row: 8, w: 32, h: 22, speed: 84, caption: 'BOO!', portrait: 'boo' },
