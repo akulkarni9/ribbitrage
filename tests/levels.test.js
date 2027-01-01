@@ -246,8 +246,9 @@ test('All 60 levels include Mystery ?-Boxes with valid mushroom/star/coin/tax ou
 test('All 60 levels have explicit hand-placed dynamicHazards setpieces safe at spawn', () => {
   const catalog = new LevelCatalog();
   const loader = new LevelLoader(catalog);
-  const dynamicKinds = new Set(['saw', 'thwomp', 'firebar', 'popSpike', 'rocket']);
+  const dynamicKinds = new Set(['saw', 'thwomp', 'firebar', 'popSpike', 'rocket', 'trollCloud']);
   let totalHandPlaced = 0;
+  let totalTrollClouds = 0;
 
   for (let n = 1; n <= 60; n++) {
     const def = ALL_LEVELS[n];
@@ -266,6 +267,7 @@ test('All 60 levels have explicit hand-placed dynamicHazards setpieces safe at s
     const dyn = loaded.hazards.filter((h) => dynamicKinds.has(h.kind));
     assert.equal(dyn.length, def.dynamicHazards.length, `Level ${n} loaded dynamic count mismatch`);
     totalHandPlaced += dyn.length;
+    totalTrollClouds += dyn.filter((h) => h.kind === 'trollCloud').length;
 
     const spawnBox = { x: loaded.spawn.x, y: loaded.spawn.y, w: 13, h: 14 };
     for (const h of dyn) {
@@ -279,7 +281,8 @@ test('All 60 levels have explicit hand-placed dynamicHazards setpieces safe at s
     }
   }
 
-  assert.ok(totalHandPlaced >= 150, `Expected rich hand-placed dynamic trap setpieces across 60 levels (got ${totalHandPlaced})`);
+  assert.ok(totalHandPlaced >= 165, `Expected rich hand-placed dynamic trap setpieces across 60 levels (got ${totalHandPlaced})`);
+  assert.ok(totalTrollClouds >= 15, `Expected >= 15 troll clouds across outdoor worlds (got ${totalTrollClouds})`);
 });
 
 test('Every 10th level (1-10..5-10) has a Mini-Boss and Level 60 has the Mega-Boss', () => {

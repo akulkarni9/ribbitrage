@@ -503,6 +503,7 @@ export const WORLD_6_LEVELS = {
       { kind: 'saw', col: 78, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 13.5, speed: 78 },
       { kind: 'firebar', col: 84, row: 12, armCount: 4, orbitSpeed: -2.4 },
       { kind: 'rocket', col: 114, row: 11.5, vx: -158, minCol: 8 },
+      { kind: 'trollCloud', col: 30, row: 2.2, patrolMinCol: 22, patrolMaxCol: 44, speed: 68, dropInterval: 94, payload: 'spiny' },
     ],
     initialMemes: [
       { behavior: 'slideBounce', col: 48, row: 13.6, w: 52, h: 22, vx: -120, targetX: 40 * 16, targetY: 52 * 16 - 52, caption: 'ICE BOSS' },

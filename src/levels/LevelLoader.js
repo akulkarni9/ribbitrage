@@ -421,8 +421,28 @@ export class LevelLoader {
       ...spec,
       x,
       y,
-      w: spec.w ?? (spec.kind === 'thwomp' ? 24 : spec.kind === 'rocket' ? 22 : spec.kind === 'saw' ? 18 : TILE_SIZE),
-      h: spec.h ?? (spec.kind === 'thwomp' ? 26 : spec.kind === 'rocket' ? 14 : spec.kind === 'saw' ? 18 : TILE_SIZE),
+      w:
+        spec.w ??
+        (spec.kind === 'trollCloud'
+          ? 44
+          : spec.kind === 'thwomp'
+            ? 24
+            : spec.kind === 'rocket'
+              ? 22
+              : spec.kind === 'saw'
+                ? 18
+                : TILE_SIZE),
+      h:
+        spec.h ??
+        (spec.kind === 'trollCloud'
+          ? 20
+          : spec.kind === 'thwomp'
+            ? 26
+            : spec.kind === 'rocket'
+              ? 14
+              : spec.kind === 'saw'
+                ? 18
+                : TILE_SIZE),
       speed: spec.speed ? Math.round(spec.speed * spdScale) : Math.round(72 * spdScale),
       patrolMin:
         spec.patrolMinCol !== undefined

@@ -10,6 +10,7 @@ import { aabbOverlap } from '../systems/PhysicsSystem.js';
  * - firebar: classic Mario rotating fireball chain with per-orb hitboxes
  * - popSpike: rhythmic retracting floor spike with warning glint
  * - rocket: angry-eyed horizontal missile that respawns on a loop
+ * - trollCloud: innocent-looking puffy cloud that reveals a smug face and drops traps
  */
 export class Hazard extends Entity {
   constructor({
@@ -25,6 +26,7 @@ export class Hazard extends Entity {
     reason = 'spike',
     tag = null,
     active = true,
+    lethal = true,
     physicsItem = false,
     riseTicks = 0,
     // Dynamic trap configs
@@ -39,8 +41,10 @@ export class Hazard extends Entity {
     floorY = null,
     minX = null,
     maxX = null,
+    dropInterval = 110,
+    payload = 'spike',
   }) {
-    super({ x, y, w, h, vx, vy, active, solid: false, lethal: true, tag });
+    super({ x, y, w, h, vx, vy, active, solid: false, lethal: kind === 'trollCloud' ? false : lethal, tag });
     this.kind = kind;
     this.dir = dir;
     this.gravity = gravity;
@@ -83,6 +87,15 @@ export class Hazard extends Entity {
     this.minX = minX;
     this.maxX = maxX;
     this.rocketPause = 0;
+
+    // Troll Cloud trap-dropper state
+    this.dropInterval = dropInterval;
+    this.dropCooldown = Math.max(24, Math.round(dropInterval * 0.45));
+    this.payload = payload; // 'spike' | 'spiny' | 'mushroom'
+    this.cloudState = 'innocent'; // 'innocent' | 'alert' | 'telegraph'
+    if (kind === 'trollCloud' && this.vx === 0) {
+      this.vx = speed * 0.55;
+    }
   }
 
   getFirebarOrbs() {
@@ -231,6 +244,11 @@ export class Hazard extends Entity {
       return;
     }
 
+    if (this.kind === 'trollCloud') {
+      this._updateTrollCloud(dt, level, player, eventBus);
+      return;
+    }
+
     if (this.gravity !== 0) {
       this.vy += this.gravity * dt;
     }
@@ -242,6 +260,94 @@ export class Hazard extends Entity {
     if (this.y > 420 || this.y < -120) {
       this.active = false;
     }
+  }
+
+  _updateTrollCloud(dt, level, player, eventBus) {
+    this.angle += dt * 3;
+    this.x += this.vx * dt;
+    if (this.x <= this.patrolMin) {
+      this.x = this.patrolMin;
+      this.vx = Math.abs(this.vx || this.speed * 0.55);
+    } else if (this.x >= this.patrolMax) {
+      this.x = this.patrolMax;
+      this.vx = -Math.abs(this.vx || this.speed * 0.55);
+    }
+    this.y = this.originY + Math.sin(this.angle) * 3;
+
+    const inRange = Boolean(player && player.alive && Math.abs(player.cx - this.cx) <= 170);
+    if (!inRange) {
+      this.cloudState = 'innocent';
+      return;
+    }
+
+    this.dropCooldown -= 1;
+    this.cloudState = this.dropCooldown <= 20 ? 'telegraph' : 'alert';
+
+    if (this.dropCooldown <= 0 && level && Array.isArray(level.hazards)) {
+      this._throwCloudTrap(level, player, eventBus);
+      this.dropCooldown = this.dropInterval;
+      this.cloudState = 'alert';
+    }
+  }
+
+  _throwCloudTrap(level, player, eventBus) {
+    const dir = player && player.cx < this.cx ? -1 : 1;
+    const dropX = this.cx - 8;
+    const dropY = this.y + this.h - 2;
+    eventBus?.emit('sfx:play', 'flip');
+
+    if (this.payload === 'mushroom') {
+      level.hazards.push(
+        new Hazard({
+          x: dropX,
+          y: dropY,
+          w: TILE_SIZE,
+          h: TILE_SIZE,
+          kind: 'mushroom',
+          vx: 62 * dir,
+          vy: -55,
+          gravity: 560,
+          reason: 'mushroom',
+          physicsItem: true,
+        })
+      );
+      return;
+    }
+
+    if (this.payload === 'spiny') {
+      level.hazards.push(
+        new Hazard({
+          x: dropX,
+          y: dropY,
+          w: TILE_SIZE,
+          h: TILE_SIZE,
+          kind: 'trollStar',
+          vx: 76 * dir,
+          vy: -85,
+          gravity: 560,
+          reason: 'star',
+          physicsItem: true,
+        })
+      );
+      return;
+    }
+
+    // Default: aimed falling spike drop
+    const dx = player ? Math.max(-65, Math.min(65, (player.cx - this.cx) * 0.65)) : 0;
+    level.hazards.push(
+      new Hazard({
+        x: dropX,
+        y: dropY,
+        w: TILE_SIZE,
+        h: TILE_SIZE,
+        kind: 'spike',
+        dir: 'down',
+        vx: dx,
+        vy: 55,
+        gravity: 480,
+        reason: 'spike',
+      })
+    );
   }
 
   _updateThwomp(dt, level, player, camera, eventBus) {

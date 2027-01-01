@@ -244,3 +244,51 @@ test('LethalMeme covers zoomExpand, fakeModal, hudDrop, carryover, and getHitbox
   assert.equal(hb.x, 52);
   assert.equal(hb.w, 46);
 });
+
+test('TrollCloud patrols safely, reveals face near player, and throws spike, spiny, and mushroom traps', () => {
+  const bus = new EventBus();
+  const sfx = [];
+  bus.on('sfx:play', (s) => sfx.push(s));
+
+  for (const [payload, expectedKind] of [
+    ['spike', 'spike'],
+    ['spiny', 'trollStar'],
+    ['mushroom', 'mushroom'],
+  ]) {
+    const level = { worldWidth: 600, worldHeight: 320, hazards: [] };
+    const cloud = new Hazard({
+      x: 200,
+      y: 40,
+      w: 44,
+      h: 20,
+      kind: 'trollCloud',
+      patrolMin: 180,
+      patrolMax: 220,
+      speed: 90,
+      dropInterval: 50,
+      payload,
+    });
+    assert.equal(cloud.lethal, false, 'Cloud body itself should not be lethal');
+    assert.equal(cloud.hitsPlayer({ x: 205, y: 42, w: 12, h: 12 }), false);
+
+    // Far player -> stays innocent while patrolling and reversing off bounds
+    const farPlayer = new Player(10, 220);
+    for (let i = 0; i < 60; i++) cloud.update(FIXED_DT, level, farPlayer, null, bus);
+    assert.equal(cloud.cloudState, 'innocent');
+    assert.equal(level.hazards.length, 0);
+
+    // Player approaches underneath -> alert -> telegraph -> throws expected trap!
+    const nearPlayer = new Player(200, 220);
+    let sawTelegraph = false;
+    for (let i = 0; i < 40; i++) {
+      cloud.update(FIXED_DT, level, nearPlayer, null, bus);
+      if (cloud.cloudState === 'telegraph') sawTelegraph = true;
+    }
+    assert.equal(sawTelegraph, true, `Cloud (${payload}) should telegraph before dropping`);
+    assert.ok(level.hazards.length >= 1, `Cloud (${payload}) should spawn a trap`);
+    assert.equal(level.hazards[0].kind, expectedKind);
+    assert.equal(level.hazards[0].lethal, true);
+  }
+
+  assert.ok(sfx.includes('flip'));
+});

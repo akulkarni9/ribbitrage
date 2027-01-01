@@ -719,6 +719,49 @@ export class RenderSystem {
   }
 
   _drawHazard(ctx, h, sx, sy, tick, camX = 0, camY = 0) {
+    if (h.kind === 'trollCloud') {
+      const jitterX = h.cloudState === 'telegraph' ? (tick % 4 < 2 ? -1 : 1) : 0;
+      const cx = sx + jitterX;
+      const cy = sy;
+      const puffFill = h.cloudState === 'telegraph' && tick % 6 < 3 ? '#fef08a' : '#ffffff';
+      const underFill = h.cloudState === 'telegraph' ? '#fca5a5' : '#dbeafe';
+
+      // Puffy classic Mario-style cloud silhouette
+      ctx.fillStyle = puffFill;
+      ctx.fillRect(cx + 8, cy, 28, 12);
+      ctx.fillRect(cx + 2, cy + 5, 40, 12);
+      ctx.fillRect(cx + 14, cy - 3, 16, 6);
+      // Soft bottom shadow
+      ctx.fillStyle = underFill;
+      ctx.fillRect(cx + 4, cy + 14, 36, 4);
+
+      if (h.cloudState !== 'innocent') {
+        // Mischievous trolling eyes + evil brows + smug grin!
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx + 12, cy + 4, 5, 2);
+        ctx.fillRect(cx + 27, cy + 4, 5, 2);
+        ctx.fillRect(cx + 13, cy + 6, 3, 4);
+        ctx.fillRect(cx + 28, cy + 6, 3, 4);
+        ctx.fillStyle = h.cloudState === 'telegraph' ? '#ef4444' : '#ffffff';
+        ctx.fillRect(cx + 14, cy + 7, 1, 2);
+        ctx.fillRect(cx + 29, cy + 7, 1, 2);
+
+        // Cheeky smirk
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx + 17, cy + 12, 10, 2);
+        ctx.fillRect(cx + 16, cy + 11, 2, 1);
+        ctx.fillRect(cx + 26, cy + 11, 2, 1);
+
+        // Warning lightning / peek-out trap during telegraph!
+        if (h.cloudState === 'telegraph') {
+          ctx.fillStyle = tick % 4 < 2 ? '#facc15' : '#ef4444';
+          ctx.fillRect(cx + 20, cy + 18, 4, 4);
+          ctx.fillRect(cx + 18, cy + 21, 3, 3);
+        }
+      }
+      return;
+    }
+
     if (h.kind === 'saw') {
       // Draw dashed rail track behind the spinning buzzsaw
       ctx.save();

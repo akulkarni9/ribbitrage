@@ -103,6 +103,7 @@ export const WORLD_1_LEVELS = {
     dynamicHazards: [
       { kind: 'saw', col: 24, row: 12, patrolAxis: 'y', patrolMinRow: 10, patrolMaxRow: 14, speed: 62 },
       { kind: 'popSpike', col: 43, row: 14, cycleTicks: 118, phaseOffset: 20 },
+      { kind: 'trollCloud', col: 20, row: 2.5, patrolMinCol: 14, patrolMaxCol: 30, speed: 52, dropInterval: 120, payload: 'spike' },
     ],
     tileTags: [
       { colStart: 38, colEnd: 39, rowStart: 15, rowEnd: 16, tag: 'endDrop' },
@@ -213,6 +214,7 @@ export const WORLD_1_LEVELS = {
     dynamicHazards: [
       { kind: 'saw', col: 23, row: 12, patrolAxis: 'y', patrolMinRow: 10, patrolMaxRow: 14, speed: 68 },
       { kind: 'saw', col: 40, row: 13.7, patrolAxis: 'x', patrolMinCol: 39, patrolMaxCol: 42, speed: 68 },
+      { kind: 'trollCloud', col: 24, row: 2.5, patrolMinCol: 16, patrolMaxCol: 34, speed: 56, dropInterval: 112, payload: 'spike' },
     ],
     tileTags: [
       { colStart: 13, colEnd: 14, rowStart: 15, rowEnd: 16, tag: 'widen1' },
@@ -386,6 +388,7 @@ export const WORLD_1_LEVELS = {
       { kind: 'saw', col: 20, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 72 },
       { kind: 'popSpike', col: 35, row: 14, cycleTicks: 106, phaseOffset: 24 },
       { kind: 'saw', col: 49, row: 13.7, patrolAxis: 'x', patrolMinCol: 48, patrolMaxCol: 51, speed: 70 },
+      { kind: 'trollCloud', col: 28, row: 2.4, patrolMinCol: 18, patrolMaxCol: 38, speed: 58, dropInterval: 115, payload: 'mushroom' },
     ],
     tileTags: [
       { colStart: 24, colEnd: 27, rowStart: 11, rowEnd: 14, tag: 'stairs2' },
@@ -494,6 +497,7 @@ export const WORLD_1_LEVELS = {
       { kind: 'popSpike', col: 20, row: 14, cycleTicks: 100, phaseOffset: 10 },
       { kind: 'saw', col: 33, row: 12, patrolAxis: 'y', patrolMinRow: 10, patrolMaxRow: 14, speed: 76 },
       { kind: 'saw', col: 42, row: 13.7, patrolAxis: 'x', patrolMinCol: 41, patrolMaxCol: 44, speed: 74 },
+      { kind: 'trollCloud', col: 32, row: 2.3, patrolMinCol: 22, patrolMaxCol: 44, speed: 60, dropInterval: 108, payload: 'spiny' },
     ],
     tileTags: [
       { col: 23, row: 11, tag: 'dcBlock' },
@@ -590,6 +594,7 @@ export const WORLD_1_LEVELS = {
       { kind: 'saw', col: 39, row: 13.7, patrolAxis: 'x', patrolMinCol: 36, patrolMaxCol: 42, speed: 78 },
       { kind: 'popSpike', col: 51, row: 14, cycleTicks: 96, phaseOffset: 20 },
       { kind: 'thwomp', col: 64, row: 6, floorRow: 13.3 },
+      { kind: 'trollCloud', col: 44, row: 2.2, patrolMinCol: 32, patrolMaxCol: 58, speed: 62, dropInterval: 104, payload: 'spike' },
     ],
     tileTags: [
       { colStart: 14, colEnd: 15, rowStart: 15, rowEnd: 16, tag: 'g1Floor' },

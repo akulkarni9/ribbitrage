@@ -31,6 +31,7 @@ export const WORLD_3_LEVELS = {
     dynamicHazards: [
       { kind: 'saw', col: 14, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 74 },
       { kind: 'rocket', col: 48, row: 12, vx: -115, minCol: 6 },
+      { kind: 'trollCloud', col: 24, row: 2.3, patrolMinCol: 14, patrolMaxCol: 36, speed: 60, dropInterval: 104, payload: 'spike' },
     ],
     triggers: [
       {
@@ -110,6 +111,7 @@ export const WORLD_3_LEVELS = {
     dynamicHazards: [
       { kind: 'saw', col: 28, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 76 },
       { kind: 'rocket', col: 52, row: 10.5, vx: -115, minCol: 6 },
+      { kind: 'trollCloud', col: 28, row: 2.2, patrolMinCol: 18, patrolMaxCol: 40, speed: 64, dropInterval: 100, payload: 'spiny' },
     ],
     triggers: [
       {
@@ -174,6 +176,7 @@ export const WORLD_3_LEVELS = {
     dynamicHazards: [
       { kind: 'saw', col: 28, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 78 },
       { kind: 'rocket', col: 56, row: 11.5, vx: -125, minCol: 6 },
+      { kind: 'trollCloud', col: 32, row: 2.2, patrolMinCol: 20, patrolMaxCol: 44, speed: 64, dropInterval: 98, payload: 'mushroom' },
     ],
     tileTags: [
       { colStart: 17, colEnd: 20, rowStart: 13, rowEnd: 13, tag: 'elevTrap' },
@@ -250,6 +253,7 @@ export const WORLD_3_LEVELS = {
       { kind: 'saw', col: 17, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 80 },
       { kind: 'saw', col: 39, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 82 },
       { kind: 'rocket', col: 56, row: 11, vx: -125, minCol: 6 },
+      { kind: 'trollCloud', col: 30, row: 2.2, patrolMinCol: 18, patrolMaxCol: 46, speed: 66, dropInterval: 96, payload: 'spiny' },
     ],
     triggers: [
       {
@@ -327,6 +331,7 @@ export const WORLD_3_LEVELS = {
       { kind: 'saw', col: 20, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 82 },
       { kind: 'saw', col: 38, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 84 },
       { kind: 'rocket', col: 62, row: 11, vx: -130, minCol: 6 },
+      { kind: 'trollCloud', col: 34, row: 2.2, patrolMinCol: 22, patrolMaxCol: 48, speed: 68, dropInterval: 92, payload: 'spike' },
     ],
     tileTags: [
       { colStart: 40, colEnd: 44, rowStart: 14, rowEnd: 14, tag: 'skyBridge' },
@@ -405,6 +410,7 @@ export const WORLD_3_LEVELS = {
       { kind: 'popSpike', col: 43, row: 14, cycleTicks: 90, phaseOffset: 20 },
       { kind: 'saw', col: 66, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 86 },
       { kind: 'rocket', col: 94, row: 11.5, vx: -138, minCol: 6 },
+      { kind: 'trollCloud', col: 44, row: 2.2, patrolMinCol: 26, patrolMaxCol: 60, speed: 70, dropInterval: 92, payload: 'spiny' },
     ],
     triggers: [
       {

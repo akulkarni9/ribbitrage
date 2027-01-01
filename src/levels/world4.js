@@ -69,6 +69,7 @@ export const WORLD_4_LEVELS = {
       { kind: 'saw', col: 19, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 78 },
       { kind: 'saw', col: 33, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 80 },
       { kind: 'popSpike', col: 40, row: 14, cycleTicks: 96, phaseOffset: 30 },
+      { kind: 'trollCloud', col: 22, row: 2.3, patrolMinCol: 14, patrolMaxCol: 34, speed: 62, dropInterval: 102, payload: 'spike' },
     ],
     triggers: [
       {
@@ -175,6 +176,7 @@ export const WORLD_4_LEVELS = {
       { kind: 'saw', col: 22, row: 13.7, patrolAxis: 'x', patrolMinCol: 20, patrolMaxCol: 25, speed: 80 },
       { kind: 'popSpike', col: 34, row: 14, cycleTicks: 94, phaseOffset: 10 },
       { kind: 'popSpike', col: 44, row: 14, cycleTicks: 94, phaseOffset: 55 },
+      { kind: 'trollCloud', col: 28, row: 2.3, patrolMinCol: 18, patrolMaxCol: 40, speed: 64, dropInterval: 98, payload: 'mushroom' },
     ],
     triggers: [
       {
@@ -344,6 +346,7 @@ export const WORLD_4_LEVELS = {
       { kind: 'thwomp', col: 21, row: 5, floorRow: 13.3 },
       { kind: 'saw', col: 33, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 86 },
       { kind: 'saw', col: 49, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 88 },
+      { kind: 'trollCloud', col: 34, row: 2.3, patrolMinCol: 22, patrolMaxCol: 46, speed: 68, dropInterval: 94, payload: 'spiny' },
     ],
     initialMemes: [
       { behavior: 'slideBounce', col: 28, row: 13.6, w: 54, h: 22, vx: -115, targetX: 19 * 16, targetY: 31 * 16 - 54, caption: 'SNOWBALL!' },
