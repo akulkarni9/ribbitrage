@@ -376,7 +376,7 @@ export const WORLD_3_LEVELS = {
       g.plat(18, 22, 13, 'C');
       g.coins(19, 21, 11, 'o');
       g.set(22, 11, '$');
-      g.plat(26, 29, 14, 'B');
+      g.plat(26, 30, 14, 'B');
       // Section 2: Fake cloud + real lower path
       g.plat(33, 35, 12, 'F');
       g.plat(33, 37, 14, 'C');
@@ -386,7 +386,7 @@ export const WORLD_3_LEVELS = {
       g.set(53, 13, 'M');
       g.plat(58, 64, 14, 'B');
       g.pipe(61, 2, 13);
-      g.plat(68, 72, 13, 'C');
+      g.plat(67, 72, 13, 'C');
       g.set(76, 13, 'M');
       // Section 4: Final landing + Captain Cloud-Roast mini-boss arena
       g.ground(81, 95);
@@ -396,28 +396,28 @@ export const WORLD_3_LEVELS = {
     boss: {
       name: 'CAPTAIN CLOUD-ROAST',
       style: 'sky',
-      hp: 4,
+      hp: 3,
       col: 87,
-      row: 9,
+      row: 10,
       flying: true,
       arenaMinCol: 81,
       arenaMaxCol: 94,
       floorRow: 15,
-      speed: 74,
+      speed: 64,
     },
     dynamicHazards: [
-      { kind: 'saw', col: 16, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 84 },
-      { kind: 'popSpike', col: 43, row: 14, cycleTicks: 90, phaseOffset: 20 },
-      { kind: 'saw', col: 66, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 86 },
-      { kind: 'rocket', col: 94, row: 11.5, vx: -138, minCol: 6 },
-      { kind: 'trollCloud', col: 44, row: 2.2, patrolMinCol: 26, patrolMaxCol: 60, speed: 70, dropInterval: 92, payload: 'spiny' },
+      { kind: 'saw', col: 16, row: 11.5, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 72 },
+      { kind: 'popSpike', col: 43, row: 14, cycleTicks: 106, phaseOffset: 20 },
+      { kind: 'saw', col: 66, row: 11, patrolAxis: 'y', patrolMinRow: 9, patrolMaxRow: 14, speed: 74 },
+      { kind: 'rocket', col: 79, row: 11.5, vx: -118, minCol: 6 },
+      { kind: 'trollCloud', col: 44, row: 2.2, patrolMinCol: 26, patrolMaxCol: 60, speed: 62, dropInterval: 114, payload: 'spiny' },
     ],
     triggers: [
       {
         when: 'idle',
-        ticks: 120,
+        ticks: 150,
         repeatable: true,
-        cooldownTicks: 140,
+        cooldownTicks: 170,
         do: [
           { type: 'spawnMeme', behavior: 'slamDown', atPlayerX: true, row: 1, w: 54, h: 22, caption: 'MOVE IT!', targetRow: 13.6 },
         ],
