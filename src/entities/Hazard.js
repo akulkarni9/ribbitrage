@@ -307,7 +307,7 @@ export class Hazard extends Entity {
           vx: 62 * dir,
           vy: -55,
           gravity: 560,
-          reason: 'mushroom',
+          reason: 'cloud',
           physicsItem: true,
         })
       );
@@ -325,7 +325,7 @@ export class Hazard extends Entity {
           vx: 76 * dir,
           vy: -85,
           gravity: 560,
-          reason: 'star',
+          reason: 'cloud',
           physicsItem: true,
         })
       );
@@ -345,7 +345,7 @@ export class Hazard extends Entity {
         vx: dx,
         vy: 55,
         gravity: 480,
-        reason: 'spike',
+        reason: 'cloud',
       })
     );
   }

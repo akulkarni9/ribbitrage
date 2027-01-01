@@ -57,6 +57,11 @@ const ROASTS_BY_REASON = {
     'BOSS SAID: SKILL ISSUE ({streak}x)',
     'FLAT FROG PANCAKE!',
   ],
+  cloud: [
+    'NEVER TRUST A PUFFY CLOUD! (#{totalDeaths})',
+    'FORECAST: 100% CHANCE OF TROLL! ({streak}x)',
+    'THAT CLOUD HAD PERSONAL BEEF!',
+  ],
 };
 
 const CARRYOVER_CAPTIONS = [

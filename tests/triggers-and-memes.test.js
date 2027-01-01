@@ -130,7 +130,7 @@ test('LethalMeme slamDown lands at targetY and slideBounce reverses at bounds', 
 });
 
 test('MemeRegistry formats dynamic tokens and handles unknown reasons / empty vars cleanly', () => {
-  for (const reason of ['pit', 'spike', 'meme', 'hud', 'lava', 'coin', 'mushroom', 'star', 'timeout', 'boss', 'unknown']) {
+  for (const reason of ['pit', 'spike', 'cloud', 'meme', 'hud', 'lava', 'coin', 'mushroom', 'star', 'timeout', 'boss', 'unknown']) {
     const roast = getDeathRoast(reason, { totalDeaths: 42, streak: 5, world: 2, stage: 1 });
     assert.ok(roast.text.length > 0);
     assert.ok(!roast.text.includes('{'));
@@ -148,30 +148,48 @@ test('MemeRegistry formats dynamic tokens and handles unknown reasons / empty va
   assert.ok(!fallbackCarry.caption.includes('{'));
 });
 
-test('LaughGifRegistry serves valid GIF89a files and picks non-repeating context GIFs', () => {
-  assert.ok(LAUGH_GIFS.length >= 12);
+test('LaughGifRegistry serves valid GIF89a files and strictly matches each death cause', () => {
+  assert.ok(LAUGH_GIFS.length >= 16);
   for (const gif of LAUGH_GIFS) {
     const filePath = path.resolve('public', gif.src.replace(/^\.\//, ''));
     const buf = fs.readFileSync(filePath);
     assert.equal(buf.subarray(0, 6).toString('ascii'), 'GIF89a', `${gif.id} must be a valid GIF89a`);
   }
 
-  // Boss death picks boss-mock even when repeated (only 1 entry in boss pool)
-  const boss1 = pickLaughGif('boss', 1, null, () => 0);
-  assert.equal(boss1.id, 'boss-mock');
-  const boss2 = pickLaughGif('boss', 2, 'boss-mock', () => 0);
-  assert.equal(boss2.id, 'boss-mock');
+  // Every known death cause returns its signature GIF on first hit and stays strictly inside its cause pool even on high streaks
+  const signatureByReason = {
+    spike: 'spike-ouch',
+    cloud: 'cloud-troll',
+    pit: 'pit-bye',
+    lava: 'lava-toast',
+    coin: 'coin-scam',
+    mushroom: 'shroom-smirk',
+    star: 'coin-scam',
+    meme: 'ghost-giggle',
+    hud: 'frog-popcorn',
+    timeout: 'flag-flex',
+    boss: 'boss-mock',
+  };
 
-  // Non-repeating pick avoids lastId when alternatives exist
-  const first = pickLaughGif('pit', 1, null, () => 0);
-  const second = pickLaughGif('pit', 1, first.id, () => 0);
-  assert.notEqual(second.id, first.id);
+  for (const [reason, expectedFirst] of Object.entries(signatureByReason)) {
+    const first = pickLaughGif(reason, 1, null, () => 0);
+    assert.equal(first.id, expectedFirst, `First "${reason}" death should show "${expectedFirst}"`);
+    assert.ok(first.reasons.includes(reason));
 
-  // Unknown reason falls back cleanly, and high streaks unlock full roster
+    // Even at high streak (10), GIF must stay strictly relevant to that death cause
+    const streakPick = pickLaughGif(reason, 10, first.id, () => 0.7);
+    assert.ok(
+      streakPick.reasons.includes(reason),
+      `High-streak "${reason}" pick "${streakPick.id}" must match "${reason}"`
+    );
+    if (reason !== 'boss') {
+      assert.notEqual(streakPick.id, first.id, `Should avoid repeating "${first.id}" when pool has > 1`);
+    }
+  }
+
+  // Unknown reason falls back cleanly to default pool
   const unknown = pickLaughGif('mysteryReason', 1, null, () => 0.5);
-  assert.ok(unknown.src.endsWith('.gif'));
-  const streakPick = pickLaughGif('pit', 5, first.id, () => 0.99);
-  assert.ok(streakPick.badge.length > 0);
+  assert.ok(unknown.reasons.includes('default'));
   assert.ok(pickLaughGif().src.endsWith('.gif'));
 });
 

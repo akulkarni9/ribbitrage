@@ -19,7 +19,7 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 - **5 World Mini-Bosses + 3-Phase Mega-Boss** — Every `X-10` gauntlet ends with a crowned boss guarding a locked flagpole barrier, culminating in **Emperor Ribbit** (Level 60).
 - **Tight Retro Platformer Game Feel** — Fixed 60 Hz physics loop, coyote time, jump buffering, variable jump height, double jump, corner correction, and `< 200ms` instant respawns.
 - **Troll Mechanics & Dynamic Traps** — Invisible Kaizo blocks, trapped Mystery `?` Boxes (troll mushrooms, homing purple mushrooms, bouncing fake stars), Fool's Gold & Tax Coins, warp-pipe sub-levels, patrolling saws, Thwomps, rotating firebars, pop-up spikes, rockets, carryover roasts, gravity flips, control inversions, and fleeing/betraying flagpoles.
-- **Animated Laughing GIF Roasts** — 12 original pixel-art `.gif` reaction cards pop up on death with context-aware roasts and streak counters.
+- **Animated Laughing GIF Roasts** — 16 cause-matched original pixel-art `.gif` reaction cards pop up on death (spikes, clouds, pits, lava, coins, mushrooms, memes, timeouts, and bosses).
 - **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 20 synthesized retro SFX.
 - **Auto-Adaptive Controls** — Clean keyboard controls on laptops/PCs; automatic multi-touch on-screen gamepad (`<`, `v PIPE`, `>`, `JUMP ×2`) on phones and tablets.
 
@@ -183,7 +183,7 @@ flowchart LR
 ├── index.html
 ├── styles.css                    # Arcade cabinet framing, HiDPI layout, responsive touch UI
 ├── vite.config.js                # Relative base ('./') for Vercel & indie portals (itch.io)
-├── public/gifs/                  # 12 original animated 64x64 pixel-art laughing GIFs
+├── public/gifs/                  # 16 original animated 64x64 pixel-art laughing GIFs
 ├── src/
 │   ├── main.js                   # Top-level RibbitRageGame coordinator
 │   ├── core/                     # Fixed 60Hz GameLoop, FSM GameState, EventBus, Camera, ActionScheduler
