@@ -73,6 +73,7 @@ export class AudioSystem {
     this.noiseBuffer = null;
 
     this.muted = Boolean(saveManager?.data?.muted);
+    this.sfxMuted = Boolean(saveManager?.data?.sfxMuted);
     this.bgmMuted = Boolean(saveManager?.data?.bgmMuted);
 
     this.currentWorld = 1;
@@ -115,7 +116,7 @@ export class AudioSystem {
   _applyVolumes() {
     if (!this.masterGain) return;
     this.masterGain.gain.value = this.muted ? 0 : 0.45;
-    this.sfxGain.gain.value = 0.85;
+    this.sfxGain.gain.value = this.sfxMuted ? 0 : 0.85;
     this.bgmGain.gain.value = this.bgmMuted ? 0 : 0.26;
   }
 
@@ -124,6 +125,28 @@ export class AudioSystem {
     this.saveManager?.setMuted(this.muted);
     this._applyVolumes();
     return this.muted;
+  }
+
+  toggleSfx() {
+    if (this.muted) {
+      this.muted = false;
+      this.saveManager?.setMuted(false);
+    }
+    this.sfxMuted = !this.sfxMuted;
+    this.saveManager?.setSfxMuted?.(this.sfxMuted);
+    this._applyVolumes();
+    return this.sfxMuted;
+  }
+
+  toggleBgm() {
+    if (this.muted) {
+      this.muted = false;
+      this.saveManager?.setMuted(false);
+    }
+    this.bgmMuted = !this.bgmMuted;
+    this.saveManager?.setBgmMuted?.(this.bgmMuted);
+    this._applyVolumes();
+    return this.bgmMuted;
   }
 
   startBgm(worldNum = 1) {
@@ -168,7 +191,7 @@ export class AudioSystem {
   }
 
   play(sfx) {
-    if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;
+    if (!this.ctx || this.ctx.state !== 'running' || this.muted || this.sfxMuted) return;
     const now = this.ctx.currentTime;
 
     switch (sfx) {
@@ -269,6 +292,19 @@ export class AudioSystem {
         // Classic 4-note retro Super Mario-style pause chime
         [659.25, 523.25, 659.25, 523.25].forEach((f, i) => {
           this._toneAt(f, now + i * 0.05, 0.045, 'square', 0.22);
+        });
+        break;
+      case 'buy':
+        // Bright retro shop purchase jingle
+        [587.33, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+          this._toneAt(f, now + i * 0.055, i === 3 ? 0.18 : 0.05, 'square', 0.22);
+        });
+        break;
+      case 'achievement':
+        // Sparkling trophy unlock fanfare
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+          this._toneAt(f, now + i * 0.06, i === 4 ? 0.24 : 0.055, 'square', 0.22);
+          this._toneAt(f * 0.5, now + i * 0.06, 0.06, 'triangle', 0.16);
         });
         break;
       default:

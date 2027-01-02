@@ -13,6 +13,7 @@ import { LevelLoader } from './levels/LevelLoader.js';
 import { pickLaughGif } from './levels/LaughGifRegistry.js';
 import { getCarryoverCaption, getDeathRoast } from './levels/MemeRegistry.js';
 import { WorldMap } from './levels/WorldMap.js';
+import { FROG_SKINS } from './state/FrogSkins.js';
 import { SaveManager } from './state/SaveManager.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 import { InputSystem } from './systems/InputSystem.js';
@@ -65,11 +66,17 @@ class RibbitRageGame {
     this.particles = [];
     this.floatingTexts = [];
     this.lastClearBonus = 0;
+    this.lastClearTimeSec = 0;
+    this.lastClearIsNewBest = false;
+    this.lastClearWasDeathless = false;
     this.toast = null;
     this.activeCheckpoint = null;
     this.dyingTicks = 0;
     this.lastDeathReason = null;
     this.lastDeathRoast = '';
+    this.shopIndex = 0;
+    this.achievementQueue = [];
+    this.activeAchievementBanner = null;
     this.deathGifTicks = 0;
     this.lastLaughGifId = null;
     this._gifUi = {
@@ -150,15 +157,22 @@ class RibbitRageGame {
     const btnMenu = document.getElementById('btn-menu');
     const btnPause = document.getElementById('btn-pause');
     const btnReset = document.getElementById('btn-reset');
+    const btnBgm = document.getElementById('btn-bgm');
     const btnMute = document.getElementById('btn-mute');
     const btnFull = document.getElementById('btn-fullscreen');
     const bezel = document.getElementById('cabinet-bezel');
     const stagePill = document.getElementById('bezel-stage-pill');
 
     this._syncToolbar = () => {
+      if (btnBgm) {
+        const bgmOff = this.audio.muted || this.audio.bgmMuted;
+        btnBgm.textContent = bgmOff ? 'BGM OFF' : 'BGM ON';
+        btnBgm.classList.toggle('is-muted', bgmOff);
+      }
       if (btnMute) {
-        btnMute.textContent = this.audio.muted ? 'MUTED' : 'SFX ON';
-        btnMute.classList.toggle('is-muted', this.audio.muted);
+        const sfxOff = this.audio.muted || this.audio.sfxMuted;
+        btnMute.textContent = sfxOff ? 'SFX OFF' : 'SFX ON';
+        btnMute.classList.toggle('is-muted', sfxOff);
       }
       if (btnMenu) {
         btnMenu.classList.toggle('is-active', this.state.is(STATES.WORLD_MAP));
@@ -179,8 +193,12 @@ class RibbitRageGame {
         ) {
           const prefix = this.state.is(STATES.PAUSED) ? 'PAUSED • ' : '';
           stagePill.textContent = `${prefix}W${this.currentLevel.world} ${this.currentLevel.worldName.toUpperCase()} • ${this.currentLevel.world}-${this.currentLevel.stage} ${this.currentLevel.name.toUpperCase()}`;
+        } else if (this.state.is(STATES.SHOP)) {
+          stagePill.textContent = `FROG SHOP • ${this.saveManager.data.coinsBalance || 0} COINS`;
+        } else if (this.state.is(STATES.TROPHIES)) {
+          stagePill.textContent = `TROPHIES • ${this.saveManager.getUnlockedAchievementCount()}/12 • ${this.saveManager.getDeathlessCount()}/60 CROWNS`;
         } else if (this.state.is(STATES.WORLD_MAP)) {
-          stagePill.textContent = `WORLD MAP • ${this.getTotalClearedCount()}/60 CLEARED`;
+          stagePill.textContent = `WORLD MAP • ${this.getTotalClearedCount()}/60 CLEARED • ${this.saveManager.getDeathlessCount()} CROWNS`;
         } else if (this.state.is(STATES.OVERWORLD)) {
           const node = this.worldMap.getNode(this.worldMap.selectedLevelNum);
           stagePill.textContent = `W${node.world}: ${node.worldName.toUpperCase()} • ${node.world}-${node.stage} ${node.name.toUpperCase()}`;
@@ -215,11 +233,19 @@ class RibbitRageGame {
       btnReset.blur();
     });
 
+    btnBgm?.addEventListener('click', () => {
+      this.audio.unlock();
+      const bgmMuted = this.audio.toggleBgm();
+      this._syncToolbar();
+      this.showToast(bgmMuted ? 'MUSIC OFF' : 'MUSIC ON', null, 50, '#93c5fd');
+      btnBgm.blur();
+    });
+
     btnMute?.addEventListener('click', () => {
       this.audio.unlock();
-      const muted = this.audio.toggleMute();
+      const sfxMuted = this.audio.toggleSfx();
       this._syncToolbar();
-      this.showToast(muted ? 'AUDIO MUTED' : 'AUDIO UNMUTED', null, 50, '#93c5fd');
+      this.showToast(sfxMuted ? 'SFX MUTED' : 'SFX ON', null, 50, '#93c5fd');
       btnMute.blur();
     });
 
@@ -319,6 +345,43 @@ class RibbitRageGame {
     this._syncToolbar?.();
   }
 
+  openShop() {
+    this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('respawn');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.audio.stopBgm();
+    this.saveManager._syncFreeMilestoneSkins();
+    const equippedIdx = FROG_SKINS.findIndex((s) => s.id === this.saveManager.data.equippedSkin);
+    this.shopIndex = equippedIdx >= 0 ? equippedIdx : 0;
+    this.audio.play('menuSelect');
+    this.state.transition(STATES.SHOP, { force: true });
+    this._syncToolbar?.();
+  }
+
+  openTrophies() {
+    this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('respawn');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.audio.stopBgm();
+    this._checkAchievements();
+    this.audio.play('menuSelect');
+    this.state.transition(STATES.TROPHIES, { force: true });
+    this._syncToolbar?.();
+  }
+
+  _checkAchievements() {
+    const newlyUnlocked = this.saveManager.checkAndUnlockAchievements();
+    if (newlyUnlocked.length > 0) {
+      for (const ach of newlyUnlocked) {
+        this.achievementQueue.push(ach);
+      }
+      this.audio.play('achievement');
+      this._syncToolbar?.();
+    }
+  }
+
   togglePause() {
     if (this.state.is(STATES.PLAYING)) {
       if (this.pipeTransition) return;
@@ -399,11 +462,13 @@ class RibbitRageGame {
     this.eventBus.on('coin:trap', ({ coin, kind }) => {
       if (kind === 'tax') {
         this.saveManager.addScore(coin.value || -250);
+        this.saveManager.incrementStat('taxCoinsHit');
         this.audio.play('coinTax');
         this.camera.shake(3, 8);
         this._spawnDust(coin.x + 5, coin.y + 6, 10, '#ff595e');
         this._spawnFloatingText(coin.x + 5, coin.y, `${coin.value || -250} TAX!`, '#ff595e');
         this.showToast('COIN TAX! -250 SCORE!', 'clown', 75, '#ff595e');
+        this._checkAchievements();
       } else {
         this.audio.play('coinFake');
         this._spawnDust(coin.x + 5, coin.y + 6, 12, '#ff595e');
@@ -423,6 +488,7 @@ class RibbitRageGame {
         col: checkpoint.col,
       };
       this.saveManager.addScore(250);
+      this.saveManager.incrementStat('checkpointsReached');
       this.audio.play('checkpoint');
       this._spawnDust(checkpoint.x + 8, checkpoint.y + 12, 14, '#4ade80');
       this._spawnFloatingText(checkpoint.x + 8, checkpoint.y - 4, '+250 CHECKPOINT!', '#4ade80');
@@ -456,12 +522,14 @@ class RibbitRageGame {
     this.eventBus.on('boss:defeat', ({ boss }) => {
       const bonus = boss.isMega ? 5000 : 1500;
       this.saveManager.addScore(bonus);
+      this.saveManager.recordBossDefeat(this.currentLevelNum);
       this.input.invertHorizontal = false;
       this.audio.play('bossDefeat');
       this.camera.shake(6, 18);
       this._spawnDust(boss.cx, boss.cy, 24, '#ffd43b');
       this._spawnFloatingText(boss.cx, boss.y - 12, `+${bonus} BOSS KO!`, '#4ade80');
       this.showToast(`${boss.name} DEFEATED! GRAB THE FLAGPOLE!`, 'smugFrog', 110, '#4ade80');
+      this._checkAchievements();
     });
   }
 
@@ -622,7 +690,8 @@ class RibbitRageGame {
     this.audio.stopBgm();
 
     this.levelDeathStreak += 1;
-    this.saveManager.recordDeath(this.currentLevelNum);
+    this.saveManager.recordDeath(this.currentLevelNum, reason);
+    this._checkAchievements();
     this.camera.shake(4, 10);
     this.audio.play(reason === 'meme' || reason === 'hud' ? 'vineBoom' : 'die');
     this._spawnDust(this.player.cx, this.player.cy, 12, '#9ef06c');
@@ -701,6 +770,8 @@ class RibbitRageGame {
       const cfg = goal.betrayConfig;
       goal.betrayConfig = null;
       goal.betrayFlashTicks = 24;
+      this.saveManager.incrementStat('flagpoleBetrayals');
+      this._checkAchievements();
       this.camera.shake(4, 12);
       this.audio.play('fakeClear');
       this._spawnDust(goal.cx, goal.cy, 14, '#ff595e');
@@ -738,14 +809,24 @@ class RibbitRageGame {
     this.state.transition(STATES.CLEAR);
     this.activeCheckpoint = null;
     this.scheduler.cancelByTag('level');
-    this.saveManager.recordClear(this.currentLevelNum);
+
+    const elapsedSec = Math.max(0.1, Math.round((this.attemptTicks / 60) * 10) / 10);
+    const deathless = this.levelDeathStreak === 0;
+    const { isNewBest } = this.saveManager.recordClear(this.currentLevelNum, {
+      deathless,
+      elapsedSec,
+    });
+    this.lastClearTimeSec = elapsedSec;
+    this.lastClearIsNewBest = isNewBest;
+    this.lastClearWasDeathless = deathless;
 
     // Classic Mario arcade clear bonus: 1000 base + 500 flawless + remaining time bonus
     const timeLeftSec = Math.max(0, Math.ceil(this.remainingTicks / 60));
-    const flawlessBonus = this.levelDeathStreak === 0 ? 500 : 0;
+    const flawlessBonus = deathless ? 500 : 0;
     const speedBonus = Math.min(500, timeLeftSec * 10);
     this.lastClearBonus = 1000 + flawlessBonus + speedBonus;
     this.saveManager.addScore(this.lastClearBonus);
+    this._checkAchievements();
 
     this.audio.stopBgm();
     this.audio.play('clear');
@@ -1097,7 +1178,25 @@ class RibbitRageGame {
   update(dt, tick) {
     this.tickCount = tick;
     this.state.tick();
+
+    // Poll W3C Gamepad API each fixed tick (Xbox / PlayStation / Switch controllers)
+    if (this.input.pollGamepad()) {
+      this.showToast('GAMEPAD CONNECTED!', 'smugFrog', 85, '#4ade80');
+    }
+
     const isPaused = this.state.is(STATES.PAUSED);
+
+    // Advance floating Achievement Unlocked banner queue
+    if (this.activeAchievementBanner) {
+      this.activeAchievementBanner.ticks -= 1;
+      if (this.activeAchievementBanner.ticks <= 0) {
+        this.activeAchievementBanner = null;
+      }
+    }
+    if (!this.activeAchievementBanner && this.achievementQueue.length > 0) {
+      const nextAch = this.achievementQueue.shift();
+      this.activeAchievementBanner = { ach: nextAch, ticks: 165 };
+    }
 
     if (!isPaused) {
       this.scheduler.update();
@@ -1115,11 +1214,16 @@ class RibbitRageGame {
       }
     }
 
-    // Global hotkeys
-    if (this.input.wasPressed('KeyM')) {
-      const muted = this.audio.toggleMute();
+    // Global hotkeys (separate BGM & SFX toggles + Fullscreen)
+    if (this.input.wasPressed('KeyB')) {
+      const bgmMuted = this.audio.toggleBgm();
       this._syncToolbar?.();
-      this.showToast(muted ? 'AUDIO MUTED' : 'AUDIO UNMUTED', null, 50, '#93c5fd');
+      this.showToast(bgmMuted ? 'MUSIC OFF' : 'MUSIC ON', null, 50, '#93c5fd');
+    }
+    if (this.input.wasPressed('KeyM')) {
+      const sfxMuted = this.audio.toggleSfx();
+      this._syncToolbar?.();
+      this.showToast(sfxMuted ? 'SFX MUTED' : 'SFX ON', null, 50, '#93c5fd');
     }
     if (this.input.wasPressed('KeyF')) {
       const bezel = document.getElementById('cabinet-bezel');
@@ -1137,6 +1241,10 @@ class RibbitRageGame {
       this._updateOverworldMap();
     } else if (this.state.is(STATES.WORLD_MAP)) {
       this._updateWorldProgressMap();
+    } else if (this.state.is(STATES.SHOP)) {
+      this._updateShop();
+    } else if (this.state.is(STATES.TROPHIES)) {
+      this._updateTrophies();
     } else if (this.state.is(STATES.INTRO)) {
       if (this.input.wasAnyPressed(['Enter', 'Space']) || this.input.pointer.clicked) {
         this.scheduler.cancelByTag('level');
@@ -1187,6 +1295,15 @@ class RibbitRageGame {
       return;
     }
 
+    if (this.input.wasPressed('KeyK')) {
+      this.openShop();
+      return;
+    }
+    if (this.input.wasPressed('KeyT')) {
+      this.openTrophies();
+      return;
+    }
+
     const cur = this.worldMap.selectedLevelNum;
 
     // Move frog forward/backward along the winding path
@@ -1196,9 +1313,19 @@ class RibbitRageGame {
       this._tryHopMapTo(Math.max(1, cur - 1));
     }
 
-    // Pointer click on nodes or bottom-right PLAY button
+    // Pointer click on footer CTAs (SKINS, TROPHY, PLAY) or map nodes
     if (this.input.pointer.clicked) {
       const { x, y } = this.input.pointer;
+      // Footer SKINS button
+      if (x >= 288 && x <= 364 && y >= 272 && y <= 308) {
+        this.openShop();
+        return;
+      }
+      // Footer TROPHY button
+      if (x >= 370 && x <= 446 && y >= 272 && y <= 308) {
+        this.openTrophies();
+        return;
+      }
       // Footer PLAY CTA
       if (x >= 452 && x <= 562 && y >= 272 && y <= 308) {
         this.audio.play('menuSelect');
@@ -1225,6 +1352,86 @@ class RibbitRageGame {
     if (this.input.wasAnyPressed(['Enter', 'Space'])) {
       this.audio.play('menuSelect');
       this.loadLevel(cur, { showIntro: true, clearCarryover: true });
+    }
+  }
+
+  _updateShop() {
+    if (this.input.wasPressed('Escape')) {
+      this.openOverworldMap(this.worldMap.selectedLevelNum);
+      return;
+    }
+
+    const total = FROG_SKINS.length;
+    if (this.input.wasAnyPressed(['ArrowRight', 'KeyD'])) {
+      this.shopIndex = (this.shopIndex + 1) % total;
+      this.audio.play('menuMove');
+    } else if (this.input.wasAnyPressed(['ArrowLeft', 'KeyA'])) {
+      this.shopIndex = (this.shopIndex - 1 + total) % total;
+      this.audio.play('menuMove');
+    } else if (this.input.wasAnyPressed(['ArrowDown', 'KeyS'])) {
+      this.shopIndex = (this.shopIndex + 4) % total;
+      this.audio.play('menuMove');
+    } else if (this.input.wasAnyPressed(['ArrowUp', 'KeyW'])) {
+      this.shopIndex = (this.shopIndex - 4 + total) % total;
+      this.audio.play('menuMove');
+    }
+
+    if (this.input.wasAnyPressed(['Enter', 'Space'])) {
+      this._activateShopSkin(FROG_SKINS[this.shopIndex].id);
+      return;
+    }
+
+    if (this.input.pointer.clicked) {
+      const { x, y } = this.input.pointer;
+      // Top-right BACK [ESC] button
+      if (x >= 472 && x <= 562 && y >= 10 && y <= 34) {
+        this.openOverworldMap(this.worldMap.selectedLevelNum);
+        return;
+      }
+
+      // 4x2 grid of skin cards: w=128, h=92, gap=10, start=(17, 58)
+      for (let i = 0; i < total; i++) {
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        const cx = 17 + col * 138;
+        const cy = 58 + row * 102;
+        if (x >= cx && x <= cx + 128 && y >= cy && y <= cy + 92) {
+          this.shopIndex = i;
+          this._activateShopSkin(FROG_SKINS[i].id);
+          return;
+        }
+      }
+    }
+  }
+
+  _activateShopSkin(skinId) {
+    const res = this.saveManager.buyOrEquipSkin(skinId);
+    if (res.status === 'purchased') {
+      this.audio.play('buy');
+      this.showToast(`UNLOCKED ${res.skin.name.toUpperCase()}!`, 'smugFrog', 85, '#4ade80');
+      this._checkAchievements();
+      this._syncToolbar?.();
+    } else if (res.status === 'equipped') {
+      this.audio.play('menuSelect');
+      this.showToast(`EQUIPPED ${res.skin.name.toUpperCase()}!`, null, 60, '#ffd43b');
+      this._syncToolbar?.();
+    } else if (res.status === 'insufficient') {
+      this.audio.play('bonk');
+      this.showToast(`NEED ${res.needed} MORE COINS!`, 'clown', 75, '#ff595e');
+    }
+  }
+
+  _updateTrophies() {
+    if (this.input.wasAnyPressed(['Escape', 'Enter', 'Space'])) {
+      this.openOverworldMap(this.worldMap.selectedLevelNum);
+      return;
+    }
+
+    if (this.input.pointer.clicked) {
+      const { x, y } = this.input.pointer;
+      if (x >= 472 && x <= 562 && y >= 10 && y <= 34) {
+        this.openOverworldMap(this.worldMap.selectedLevelNum);
+      }
     }
   }
 
@@ -1585,6 +1792,8 @@ class RibbitRageGame {
     this.camera.snapTo(this.player);
     this.audio.startBgm(2); // Classic underground chiptune groove in sub-levels!
     this.pipeTransition = null;
+    this.saveManager.incrementStat('subLevelsEntered');
+    this._checkAchievements();
     this.showToast(
       this.currentLevel.subTitle ? `SECRET PIPE: ${this.currentLevel.subTitle}` : 'SECRET SUB-LEVEL!',
       'smugFrog',

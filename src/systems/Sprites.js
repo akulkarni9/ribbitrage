@@ -1,3 +1,5 @@
+import { getFrogSkin } from '../state/FrogSkins.js';
+
 /**
  * Procedural pixel-art sprite matrices & tile painters.
  * Drawn directly to Canvas 2D with crisp integer pixels (zero external images).
@@ -246,7 +248,63 @@ function drawMatrix(ctx, matrix, palette, x, y, pixelSize = 1, flipX = false, fl
   }
 }
 
-export function drawFrogSprite(ctx, player, screenX, screenY) {
+function drawSkinAccessory(ctx, accessory, flipX, flipY) {
+  if (!accessory) return;
+  ctx.save();
+  if (flipX) ctx.scale(-1, 1);
+  if (flipY) ctx.scale(1, -1);
+
+  if (accessory === 'crown') {
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillRect(-4, -10, 8, 3);
+    ctx.fillRect(-4, -12, 2, 2);
+    ctx.fillRect(-1, -12, 2, 2);
+    ctx.fillRect(2, -12, 2, 2);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-1, -9, 2, 1);
+  } else if (accessory === 'headband') {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-6, -4, 12, 2);
+    ctx.fillRect(-9, -4, 3, 2);
+    ctx.fillRect(-10, -2, 2, 2);
+  } else if (accessory === 'clown') {
+    // Red hair puffs + clown nose
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-8, -6, 3, 3);
+    ctx.fillRect(5, -6, 3, 3);
+    ctx.fillRect(-1, -3, 3, 2);
+  } else if (accessory === 'beanie') {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-4, -10, 8, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-5, -8, 10, 1);
+    ctx.fillRect(-1, -12, 2, 2);
+  } else if (accessory === 'halo') {
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-4, -11, 8, 1);
+    ctx.fillRect(-5, -10, 2, 1);
+    ctx.fillRect(3, -10, 2, 1);
+  } else if (accessory === 'horns') {
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-5, -10, 2, 3);
+    ctx.fillRect(3, -10, 2, 3);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-5, -11, 1, 1);
+    ctx.fillRect(4, -11, 1, 1);
+  } else if (accessory === 'shades') {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(-5, -6, 5, 3);
+    ctx.fillRect(1, -6, 5, 3);
+    ctx.fillRect(0, -5, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-4, -5, 1, 1);
+    ctx.fillRect(2, -5, 1, 1);
+  }
+
+  ctx.restore();
+}
+
+export function drawFrogSprite(ctx, player, screenX, screenY, skinId = 'classic') {
   let mat = FROG_IDLE;
   if (!player.alive) {
     mat = FROG_DEAD;
@@ -255,6 +313,9 @@ export function drawFrogSprite(ctx, player, screenX, screenY) {
   } else if (Math.abs(player.vx) > 12 && Math.floor(player.animTimer) % 2 === 1) {
     mat = FROG_WALK;
   }
+
+  const skin = getFrogSkin(skinId);
+  const palette = skin?.palette || FROG_PALETTE;
 
   ctx.save();
   const cx = Math.round(screenX + player.w * 0.5);
@@ -267,7 +328,10 @@ export function drawFrogSprite(ctx, player, screenX, screenY) {
 
   const flipX = player.facing < 0;
   const flipY = player.gravityDir < 0;
-  drawMatrix(ctx, mat, FROG_PALETTE, -8, -7, 1, flipX, flipY);
+  drawMatrix(ctx, mat, palette, -8, -7, 1, flipX, flipY);
+  if (skin?.accessory) {
+    drawSkinAccessory(ctx, skin.accessory, flipX, flipY);
+  }
   ctx.restore();
 }
 

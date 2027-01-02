@@ -20,9 +20,20 @@ const VIRTUAL_TO_CODES = {
   jump: 'Space',
 };
 
+const GAMEPAD_TO_CODES = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  jump: 'Space',
+  back: 'Escape',
+  reset: 'KeyR',
+  pause: 'KeyP',
+};
+
 /**
- * Keyboard, pointer & multi-touch virtual gamepad input system with
- * jump buffering, variable jump height, and control-flip support.
+ * Keyboard, pointer, multi-touch virtual gamepad, and W3C Gamepad API input system
+ * with jump buffering, variable jump height, and control-flip support.
  */
 export class InputSystem {
   constructor(canvas, eventBus) {
@@ -39,6 +50,13 @@ export class InputSystem {
     this.virtualReleased = new Set();
     this._touchPointers = new Map(); // pointerId -> { control, el }
     this._touchUnbinders = [];
+
+    // W3C Gamepad API states
+    this.gamepadDown = new Set();
+    this.gamepadPressed = new Set();
+    this.gamepadReleased = new Set();
+    this.gamepadConnected = false;
+    this.gamepadId = null;
 
     this.jumpBufferTicks = 0;
     this.invertHorizontal = false;
@@ -189,18 +207,87 @@ export class InputSystem {
     }
   }
 
+  /**
+   * Polls the first connected standard W3C Gamepad (Xbox, PlayStation, Switch Pro, etc.)
+   * once per fixed tick and maps stick/D-pad/face buttons to platformer & menu controls.
+   */
+  pollGamepad() {
+    const getGamepads = globalThis.navigator?.getGamepads;
+    if (typeof getGamepads !== 'function') return false;
+
+    const pads = getGamepads.call(globalThis.navigator);
+    let activePad = null;
+    if (pads) {
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i] && pads[i].connected) {
+          activePad = pads[i];
+          break;
+        }
+      }
+    }
+
+    if (!activePad) {
+      if (this.gamepadConnected) {
+        this.gamepadConnected = false;
+        this.gamepadId = null;
+        this.gamepadDown.clear();
+        this.gamepadPressed.clear();
+        this.gamepadReleased.clear();
+      }
+      return false;
+    }
+
+    const justConnected = !this.gamepadConnected;
+    this.gamepadConnected = true;
+    this.gamepadId = activePad.id || 'Controller';
+
+    const btn = (idx) => Boolean(activePad.buttons?.[idx]?.pressed);
+    const axisX = activePad.axes?.[0] ?? 0;
+    const axisY = activePad.axes?.[1] ?? 0;
+
+    const nextState = {
+      left: btn(14) || axisX < -0.32,
+      right: btn(15) || axisX > 0.32,
+      up: btn(12) || axisY < -0.5,
+      down: btn(13) || axisY > 0.5,
+      jump: btn(0) || btn(2), // A/Cross or X/Square
+      back: btn(1) || btn(8), // B/Circle or Select/Back
+      reset: btn(3) || btn(4) || btn(5), // Y/Triangle or LB/RB
+      pause: btn(9), // Start/Options
+    };
+
+    for (const [ctrl, pressed] of Object.entries(nextState)) {
+      const code = GAMEPAD_TO_CODES[ctrl];
+      if (pressed) {
+        if (!this.gamepadDown.has(ctrl)) {
+          this.gamepadDown.add(ctrl);
+          this.gamepadPressed.add(code);
+          if (ctrl === 'jump') {
+            this.jumpBufferTicks = PHYSICS.JUMP_BUFFER_TICKS;
+          }
+          this.eventBus.emit('input:interact');
+        }
+      } else if (this.gamepadDown.has(ctrl)) {
+        this.gamepadDown.delete(ctrl);
+        this.gamepadReleased.add(code);
+      }
+    }
+
+    return justConnected;
+  }
+
   get moveAxis() {
     let raw = 0;
     for (const k of LEFT_KEYS) if (this.keysDown.has(k)) raw -= 1;
     for (const k of RIGHT_KEYS) if (this.keysDown.has(k)) raw += 1;
-    if (this.virtualDown.has('left')) raw -= 1;
-    if (this.virtualDown.has('right')) raw += 1;
+    if (this.virtualDown.has('left') || this.gamepadDown.has('left')) raw -= 1;
+    if (this.virtualDown.has('right') || this.gamepadDown.has('right')) raw += 1;
     raw = Math.max(-1, Math.min(1, raw));
     return this.invertHorizontal ? -raw : raw;
   }
 
   get downHeld() {
-    if (this.virtualDown.has('down')) return true;
+    if (this.virtualDown.has('down') || this.gamepadDown.has('down')) return true;
     for (const k of DOWN_KEYS) {
       if (this.keysDown.has(k)) return true;
     }
@@ -208,7 +295,7 @@ export class InputSystem {
   }
 
   get jumpHeld() {
-    if (this.virtualDown.has('jump')) return true;
+    if (this.virtualDown.has('jump') || this.gamepadDown.has('jump')) return true;
     for (const k of JUMP_KEYS) {
       if (this.keysDown.has(k)) return true;
     }
@@ -216,7 +303,7 @@ export class InputSystem {
   }
 
   get jumpJustReleased() {
-    if (this.virtualReleased.has('Space')) return true;
+    if (this.virtualReleased.has('Space') || this.gamepadReleased.has('Space')) return true;
     for (const k of JUMP_KEYS) {
       if (this.keysReleased.has(k)) return true;
     }
@@ -232,12 +319,22 @@ export class InputSystem {
   }
 
   wasPressed(code) {
-    return this.keysPressed.has(code) || this.virtualPressed.has(code);
+    return (
+      this.keysPressed.has(code) ||
+      this.virtualPressed.has(code) ||
+      this.gamepadPressed.has(code)
+    );
   }
 
   wasAnyPressed(codes) {
     for (const c of codes) {
-      if (this.keysPressed.has(c) || this.virtualPressed.has(c)) return true;
+      if (
+        this.keysPressed.has(c) ||
+        this.virtualPressed.has(c) ||
+        this.gamepadPressed.has(c)
+      ) {
+        return true;
+      }
     }
     return false;
   }
@@ -247,6 +344,8 @@ export class InputSystem {
     this.keysReleased.clear();
     this.virtualPressed.clear();
     this.virtualReleased.clear();
+    this.gamepadPressed.clear();
+    this.gamepadReleased.clear();
     this.pointer.clicked = false;
     this.pointer.moved = false;
     if (this.jumpBufferTicks > 0) {
@@ -263,5 +362,9 @@ export class InputSystem {
     for (const unbind of this._touchUnbinders) unbind();
     this._touchUnbinders.length = 0;
     this.clearVirtualControls();
+    this.gamepadDown.clear();
+    this.gamepadPressed.clear();
+    this.gamepadReleased.clear();
+    this.gamepadConnected = false;
   }
 }

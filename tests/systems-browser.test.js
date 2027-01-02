@@ -210,6 +210,75 @@ test('InputSystem supports multi-touch virtual gamepad controls, variable jump r
   }
 });
 
+test('InputSystem polls W3C Gamepad API for movement, jump, pause, reset, back, and disconnect', () => {
+  const origWindow = globalThis.window;
+  const origNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const { mockWindow, mockCanvas } = createMockDom();
+  globalThis.window = mockWindow;
+
+  const makePad = ({ axes = [0, 0], pressed = [] } = {}) => {
+    const buttons = Array.from({ length: 16 }, (_, idx) => ({ pressed: pressed.includes(idx) }));
+    return { connected: true, id: 'Mock Xbox Controller', axes, buttons };
+  };
+
+  let currentPads = [];
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { getGamepads: () => currentPads },
+  });
+
+  try {
+    const bus = new EventBus();
+    const input = new InputSystem(mockCanvas, bus);
+
+    // No connected gamepad -> returns false cleanly
+    assert.equal(input.pollGamepad(), false);
+    assert.equal(input.gamepadConnected, false);
+
+    // Connect pad with stick right + A button (jump) + Start (pause)
+    currentPads = [makePad({ axes: [0.85, 0], pressed: [0, 9] })];
+    assert.equal(input.pollGamepad(), true); // first connection returns true
+    assert.equal(input.gamepadConnected, true);
+    assert.equal(input.moveAxis, 1);
+    assert.equal(input.jumpHeld, true);
+    assert.equal(input.jumpBuffered, true);
+    assert.equal(input.wasPressed('Space'), true);
+    assert.equal(input.wasPressed('KeyP'), true);
+
+    // Control inversion applies to gamepad stick too
+    input.invertHorizontal = true;
+    assert.equal(input.moveAxis, -1);
+    input.invertHorizontal = false;
+
+    input.endTick();
+
+    // Release jump + press D-pad down (13) + Y reset (3) + B back (1)
+    currentPads = [makePad({ axes: [0, 0], pressed: [13, 3, 1] })];
+    assert.equal(input.pollGamepad(), false); // already connected
+    assert.equal(input.jumpJustReleased, true);
+    assert.equal(input.downHeld, true);
+    assert.equal(input.wasPressed('KeyR'), true);
+    assert.equal(input.wasAnyPressed(['Escape']), true);
+
+    input.endTick();
+
+    // Disconnect gamepad clears held state cleanly
+    currentPads = [null];
+    assert.equal(input.pollGamepad(), false);
+    assert.equal(input.gamepadConnected, false);
+    assert.equal(input.downHeld, false);
+
+    input.destroy();
+  } finally {
+    globalThis.window = origWindow;
+    if (origNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', origNavigatorDesc);
+    } else {
+      delete globalThis.navigator;
+    }
+  }
+});
+
 test('AudioSystem unlocks Web Audio graph, plays all SFX, steps 6 world chiptune loops, and mutes', () => {
   const origWindow = globalThis.window;
   let oscillatorsCreated = 0;
@@ -270,9 +339,15 @@ test('AudioSystem unlocks Web Audio graph, plays all SFX, steps 6 world chiptune
 
   try {
     const saveMock = {
-      data: { muted: false, bgmMuted: false },
+      data: { muted: false, sfxMuted: false, bgmMuted: false },
       setMuted(m) {
         this.data.muted = m;
+      },
+      setSfxMuted(m) {
+        this.data.sfxMuted = m;
+      },
+      setBgmMuted(m) {
+        this.data.bgmMuted = m;
       },
     };
     const audio = new AudioSystem(saveMock);
@@ -308,6 +383,8 @@ test('AudioSystem unlocks Web Audio graph, plays all SFX, steps 6 world chiptune
       'laugh',
       'checkpoint',
       'pause',
+      'buy',
+      'achievement',
       'unknownSfx',
     ];
     for (const sfx of allSfx) audio.play(sfx);
@@ -330,6 +407,33 @@ test('AudioSystem unlocks Web Audio graph, plays all SFX, steps 6 world chiptune
     assert.equal(oscillatorsCreated, mutedCount);
 
     assert.equal(audio.toggleMute(), false);
+
+    // Separate BGM mute stops music while keeping SFX audible
+    assert.equal(audio.toggleBgm(), true);
+    audio.startBgm(1);
+    const beforeMutedBgm = oscillatorsCreated;
+    for (let t = 0; t < 15; t++) audio.update();
+    assert.equal(oscillatorsCreated, beforeMutedBgm);
+    audio.play('jump');
+    assert.ok(oscillatorsCreated > beforeMutedBgm);
+
+    // Separate SFX mute silences SFX while allowing BGM once BGM is re-enabled
+    assert.equal(audio.toggleBgm(), false);
+    assert.equal(audio.toggleSfx(), true);
+    const beforeMutedSfx = oscillatorsCreated;
+    audio.play('jump');
+    assert.equal(oscillatorsCreated, beforeMutedSfx);
+    for (let t = 0; t < 12; t++) audio.update();
+    assert.ok(oscillatorsCreated > beforeMutedSfx);
+
+    // Master mute cleared cleanly when toggling SFX/BGM back
+    audio.toggleMute();
+    assert.equal(audio.toggleSfx(), false);
+    assert.equal(audio.muted, false);
+    audio.toggleMute();
+    assert.equal(audio.toggleBgm(), true);
+    assert.equal(audio.muted, false);
+
     audio.stopBgm();
     assert.equal(audio.bgmPlaying, false);
   } finally {

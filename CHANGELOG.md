@@ -2,6 +2,18 @@
 
 All notable changes to **Ribbit Rage** are documented in this file.
 
+## [v1.1.0] - 2027-01-02
+
+Frog Skins Shop, Deathless Crowns & Best Clear Times, 12 Achievements Trophy Cabinet, W3C Gamepad Controller Support, and Independent BGM / SFX Audio Toggles.
+
+### New Features
+- **Frog Skins Shop (`SKINS` button / `K` on Overworld Map):** Spend collected coins (or hit milestone unlocks) to collect and equip **8 pixel-art frog skins** with custom palettes and accessories rendered across gameplay, maps, and menus: *Classic Ribbit*, *Clown Frog* (free at 50 deaths or 15c), *Ninja Frog* (headband), *Frost Frog* (beanie), *Ghost Frog* (halo), *Lava Frog* (horns), *Golden Frog* (shades), and *Emperor Frog* (crowned — free on clearing Level 60 or 120c).
+- **Deathless Crowns & Best Clear Times:** Clearing any stage with `0` deaths earns a gleaming **Gold Crown** floating above its Overworld node, tracks per-world crown counts, and records personal-best clear times (`NEW BEST!` on Course Clear).
+- **12 Achievements Trophy Cabinet (`TROPHY` button / `T` on Overworld Map):** Live sliding **TROPHY UNLOCKED!** fanfare banners and a 12-trophy cabinet (*First Hop*, *Flawless Ribbit*, *Trust Issues*, *Tax Victim*, *Forecast: Pain*, *Flag Betrayal*, *Secret Plumber*, *Boss Stomper*, *Drip Ribbit*, *Certified Clown*, *World Conqueror*, and *Ribbit Legend*).
+- **Controller / Gamepad Support (`navigator.getGamepads()`):** Plug-and-play support for Xbox, PlayStation, and Switch Pro controllers (Left Stick / D-Pad move & pipe enter, A/X jump with variable height & double jump, Y/LB/RB reset, Start pause, B/Select map/back — including Ghost House control flips).
+- **Separate BGM & SFX Audio Toggles:** Independent **`BGM ON/OFF` (`B`)** and **`SFX ON/OFF` (`M`)** controls in the cabinet bezel and keyboard hotkeys, plus new `buy` and `achievement` 8-bit chiptune SFX (24 total SFX).
+- **Expanded Test Suite:** **50/50 passing tests** (**99.74%** line coverage, **93.09%** branches, **99.68%** functions).
+
 ## [v1.0.2] - 2027-01-02
 
 Pause menu, Super Mario–style "Frog Out!" death flow, Level 60 Mega-Boss throne-room platforms, and midway checkpoint fixes.

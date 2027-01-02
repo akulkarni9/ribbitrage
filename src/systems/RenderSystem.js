@@ -1,4 +1,6 @@
 import { STATES, TILE_SIZE, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../core/constants.js';
+import { ACHIEVEMENTS } from '../state/Achievements.js';
+import { FROG_SKINS } from '../state/FrogSkins.js';
 import { drawFrogSprite, drawMemePortrait, drawMysteryItem } from './Sprites.js';
 
 export const WORLD_THEMES = {
@@ -135,21 +137,37 @@ export class RenderSystem {
 
     if (game.state.is(STATES.TITLE)) {
       this._renderTitle(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
       return;
     }
 
     if (game.state.is(STATES.OVERWORLD)) {
       this._renderOverworldMap(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
       return;
     }
 
     if (game.state.is(STATES.WORLD_MAP)) {
       this._renderWorldProgressMap(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
+      return;
+    }
+
+    if (game.state.is(STATES.SHOP)) {
+      this._renderShop(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
+      return;
+    }
+
+    if (game.state.is(STATES.TROPHIES)) {
+      this._renderTrophies(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
       return;
     }
 
     if (game.state.is(STATES.INTRO)) {
       this._renderIntroCard(ctx, game);
+      if (game.activeAchievementBanner) this._renderAchievementBanner(ctx, game.activeAchievementBanner);
       return;
     }
 
@@ -232,11 +250,11 @@ export class RenderSystem {
       }
     }
 
-    // 6. Player Frog (normal layer)
+    // 6. Player Frog (normal layer, rendered with equipped skin!)
     if (!inPipeAnim && game.player) {
       const px = game.player.x - camX;
       const py = game.player.y - camY;
-      drawFrogSprite(ctx, game.player, px, py);
+      drawFrogSprite(ctx, game.player, px, py, game.saveManager.data.equippedSkin);
 
       // Subtle floating [DOWN] prompt when standing on an enterable warp pipe
       if (game.activeWarpPrompt) {
@@ -307,6 +325,11 @@ export class RenderSystem {
       this._renderDyingOverlay(ctx, game, level);
     } else if (game.state.is(STATES.CLEAR)) {
       this._renderClearOverlay(ctx, game, level);
+    }
+
+    // 12. Floating Achievement Unlocked Banner
+    if (game.activeAchievementBanner) {
+      this._renderAchievementBanner(ctx, game.activeAchievementBanner);
     }
   }
 
@@ -1268,7 +1291,13 @@ export class RenderSystem {
     ctx.beginPath();
     ctx.rect(0, 0, VIRTUAL_WIDTH, Math.max(0, clipBottomY));
     ctx.clip();
-    drawFrogSprite(ctx, game.player, game.player.x - camX, game.player.y - camY);
+    drawFrogSprite(
+      ctx,
+      game.player,
+      game.player.x - camX,
+      game.player.y - camY,
+      game.saveManager.data.equippedSkin
+    );
     ctx.restore();
   }
 
@@ -1624,10 +1653,25 @@ export class RenderSystem {
     ctx.fillText(
       `SCORE: ${game.saveManager.data.score || 0} (+${game.lastClearBonus || 0})  |  DEATHS: ${lvlDeaths}`,
       VIRTUAL_WIDTH * 0.5,
-      by + 88
+      by + 84
     );
-    ctx.fillStyle = rank.color;
-    ctx.fillText(rank.label, VIRTUAL_WIDTH * 0.5, by + 108);
+
+    const timeStr = `${(game.lastClearTimeSec || 0).toFixed(1)}s`;
+    const bestLabel = game.lastClearIsNewBest ? ' (NEW BEST!)' : '';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = game.lastClearIsNewBest ? '#4ade80' : '#93c5fd';
+    ctx.fillText(`CLEAR TIME: ${timeStr}${bestLabel}`, VIRTUAL_WIDTH * 0.5, by + 100);
+
+    if (game.lastClearWasDeathless) {
+      this._drawMiniCrown(ctx, VIRTUAL_WIDTH * 0.5 - 92, by + 111);
+      ctx.font = `7px ${PIXEL_FONT}`;
+      ctx.fillStyle = '#ffd43b';
+      ctx.fillText('DEATHLESS CROWN EARNED!', VIRTUAL_WIDTH * 0.5 + 8, by + 116);
+    } else {
+      ctx.font = `7px ${PIXEL_FONT}`;
+      ctx.fillStyle = rank.color;
+      ctx.fillText(rank.label, VIRTUAL_WIDTH * 0.5, by + 116);
+    }
 
     // Clickable Next / Map buttons
     const nextHover =
@@ -1762,7 +1806,8 @@ export class RenderSystem {
       ctx,
       { alive: true, grounded: hopY < 3, vx: 60, facing: 1, gravityDir: 1, scaleX: 1, scaleY: 1, w: 13, h: 14, animTimer: game.tickCount * 0.2 },
       103,
-      VIRTUAL_HEIGHT - 46 - hopY
+      VIRTUAL_HEIGHT - 46 - hopY,
+      game.saveManager.data.equippedSkin
     );
 
     // Raised clickable PLAY button
@@ -2000,6 +2045,11 @@ export class RenderSystem {
         ctx.fillRect(nx - 2, ny - 2, 4, 4);
       }
 
+      // Deathless Gold Crown floating above zero-death cleared stages!
+      if (game.saveManager.isDeathless(node.levelNum)) {
+        this._drawMiniCrown(ctx, nx - 6, ny - (node.isBoss ? 28 : 20));
+      }
+
       // Pulsing golden ring on selected node
       if (selected) {
         const pulse = Math.floor(game.tickCount / 14) % 2 === 0;
@@ -2042,7 +2092,8 @@ export class RenderSystem {
         animTimer: game.tickCount * 0.15,
       },
       fx,
-      fy
+      fy,
+      game.saveManager.data.equippedSkin
     );
 
     // 6. Top Overworld Header Strip (Current World Name + 6-World Progress Track)
@@ -2103,30 +2154,72 @@ export class RenderSystem {
     const nodeUnlocked = game.isLevelUnlocked(activeNode.levelNum);
     const nodePlayable = game.hasLevelImplementation(activeNode.levelNum);
     const nodeCleared = game.saveManager.isCleared(activeNode.levelNum);
+    const nodeDeathless = game.saveManager.isDeathless(activeNode.levelNum);
+    const nodeBest = game.saveManager.getBestTime(activeNode.levelNum);
     const nodeDeaths = game.saveManager.getDeathsForLevel(activeNode.levelNum);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = `10px ${PIXEL_FONT}`;
+    ctx.font = `9px ${PIXEL_FONT}`;
     ctx.fillStyle = '#a7f3d0';
     ctx.fillText(
-      `${activeNode.world}-${activeNode.stage}: ${activeNode.name.toUpperCase()}`,
-      16,
-      273
+      this._clipText(`${activeNode.world}-${activeNode.stage}: ${activeNode.name.toUpperCase()}`, 26),
+      14,
+      272
     );
 
-    ctx.font = `7px ${PIXEL_FONT}`;
-    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = nodeDeathless ? '#ffd43b' : '#e2e8f0';
+    const bestChunk = nodeBest !== null ? ` | BEST ${nodeBest.toFixed(1)}s` : '';
     const statusText = nodeCleared
-      ? `* CLEARED  |  DEATHS: ${nodeDeaths}`
+      ? `${nodeDeathless ? '* CROWN' : '* CLEARED'}${bestChunk} | D:${nodeDeaths}`
       : nodeUnlocked && nodePlayable
-        ? `UNLOCKED  |  DEATHS: ${nodeDeaths}`
-        : nodeUnlocked && !nodePlayable
-          ? 'NEXT LEVEL PACK COMING SOON'
-          : 'LOCKED - CLEAR PREVIOUS LEVEL FIRST';
-    ctx.fillText(statusText, 16, 294);
+        ? `UNLOCKED | DEATHS: ${nodeDeaths} | COINS: ${game.saveManager.data.coinsBalance || 0}`
+        : 'LOCKED - CLEAR PREVIOUS LEVEL';
+    ctx.fillText(this._clipText(statusText, 40), 14, 294);
 
-    // Clickable PLAY CTA button on bottom-right
+    // Clickable SKINS, TROPHY, and PLAY buttons on bottom-right
+    const px = game.input.pointer.x;
+    const py = game.input.pointer.y;
+    const skinsHover = px >= 288 && px <= 364 && py >= 272 && py <= 308;
+    const trophyHover = px >= 370 && px <= 446 && py >= 272 && py <= 308;
+
+    this._drawBevelBox(
+      ctx,
+      288,
+      272,
+      76,
+      36,
+      skinsHover ? '#9333ea' : '#6b21a8',
+      '#d8b4fe',
+      '#3b0764'
+    );
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `7px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('SKINS', 326, 285);
+    ctx.font = `5px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(`${game.saveManager.data.coinsBalance || 0}c [K]`, 326, 299);
+
+    this._drawBevelBox(
+      ctx,
+      370,
+      272,
+      76,
+      36,
+      trophyHover ? '#d97706' : '#92400e',
+      '#fde68a',
+      '#451a03'
+    );
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('TROPHY', 408, 285);
+    ctx.font = `5px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(`${game.saveManager.getUnlockedAchievementCount()}/12 [T]`, 408, 299);
+
     const canPlay = nodeUnlocked && nodePlayable;
     this._drawBevelBox(
       ctx,
@@ -2306,10 +2399,15 @@ export class RenderSystem {
       ctx.fillStyle = unlocked ? '#ffffff' : '#94a3b8';
       ctx.fillText(this._clipText(meta.name.toUpperCase(), 21), stop.x, cy + 27);
 
-      // Biome Subtitle
+      // Biome Subtitle + Deathless Crown count
+      const worldCrowns = game.saveManager.getWorldDeathlessCount(w);
       ctx.font = `5px ${PIXEL_FONT}`;
-      ctx.fillStyle = unlocked ? c.light : '#64748b';
-      ctx.fillText(meta.biome.toUpperCase(), stop.x, cy + 40);
+      ctx.fillStyle = worldCrowns > 0 ? '#ffd43b' : unlocked ? c.light : '#64748b';
+      ctx.fillText(
+        worldCrowns > 0 ? `${meta.biome.toUpperCase()} • ${worldCrowns} CROWNS` : meta.biome.toUpperCase(),
+        stop.x,
+        cy + 40
+      );
 
       // 10 Individual Stage Progress Pips (stages 1..10)
       const pipStartX = cx + 11;
@@ -2348,7 +2446,8 @@ export class RenderSystem {
             animTimer: game.tickCount * 0.15,
           },
           cx + 58,
-          cy - 13 - bob
+          cy - 13 - bob,
+          game.saveManager.data.equippedSkin
         );
       }
     }
@@ -2405,7 +2504,8 @@ export class RenderSystem {
       ctx,
       { alive: true, grounded: true, vx: 0, facing: 1, gravityDir: 1, scaleX: 1, scaleY: 1, w: 13, h: 14, animTimer: 0 },
       VIRTUAL_WIDTH * 0.5 - 46,
-      198
+      198,
+      game.saveManager.data.equippedSkin
     );
 
     ctx.font = `8px ${PIXEL_FONT}`;
@@ -2415,5 +2515,276 @@ export class RenderSystem {
     ctx.font = `6px ${PIXEL_FONT}`;
     ctx.fillStyle = '#94a3b8';
     ctx.fillText('PRESS SPACE TO SKIP', VIRTUAL_WIDTH * 0.5, 272);
+  }
+
+  _drawMiniCrown(ctx, x, y) {
+    const cx = Math.round(x);
+    const cy = Math.round(y);
+    ctx.fillStyle = '#422006';
+    ctx.fillRect(cx - 1, cy + 2, 14, 7);
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillRect(cx, cy + 3, 12, 5);
+    ctx.fillRect(cx, cy, 3, 3);
+    ctx.fillRect(cx + 4, cy - 1, 4, 4);
+    ctx.fillRect(cx + 9, cy, 3, 3);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(cx + 5, cy + 4, 2, 2);
+  }
+
+  _renderAchievementBanner(ctx, banner) {
+    const { ach, ticks } = banner;
+    const slide = ticks > 150 ? (ticks - 150) * 3 : ticks < 15 ? (15 - ticks) * 3 : 0;
+    const bw = 290;
+    const bh = 32;
+    const bx = Math.round((VIRTUAL_WIDTH - bw) * 0.5);
+    const by = 6 - slide;
+
+    this._drawBevelBox(ctx, bx, by, bw, bh, '#1e1b4b', '#ffd43b', '#090d1a', '#ffd43b');
+    this._drawMiniCrown(ctx, bx + 10, by + 11);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = `5px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillText('TROPHY UNLOCKED!', bx + 30, by + 6);
+
+    ctx.font = `7px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(this._clipText(ach.title.toUpperCase(), 26), bx + 30, by + 17);
+  }
+
+  _renderShop(ctx, game) {
+    // Rich dark arcade velvet backdrop
+    ctx.fillStyle = '#0c1024';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+    // Top Header Strip
+    ctx.fillStyle = '#181e3a';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, 44);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(0, 42, VIRTUAL_WIDTH, 2);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `11px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillText('FROG SKINS SHOP', 16, 22);
+
+    const balance = game.saveManager.data.coinsBalance || 0;
+    this._drawPill(ctx, 250, 12, 134, 20, '#2e1065', '#ffd43b', `COINS: ${balance}`);
+
+    const px = game.input.pointer.x;
+    const py = game.input.pointer.y;
+    const backHover = px >= 472 && px <= 562 && py >= 10 && py <= 34;
+    this._drawBevelBox(
+      ctx,
+      472,
+      10,
+      90,
+      24,
+      backHover ? '#3b4a78' : '#232c4a',
+      '#64748b',
+      '#0f172a'
+    );
+    ctx.textAlign = 'center';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('BACK [ESC]', 517, 23);
+
+    // 4x2 Skin Cards Grid
+    const equipped = game.saveManager.data.equippedSkin || 'classic';
+    for (let i = 0; i < FROG_SKINS.length; i++) {
+      const skin = FROG_SKINS[i];
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const cx = 17 + col * 138;
+      const cy = 58 + row * 102;
+      const cw = 128;
+      const ch = 92;
+
+      const unlocked = game.saveManager.isSkinUnlocked(skin.id);
+      const isEquipped = equipped === skin.id;
+      const selected = game.shopIndex === i;
+      const hover = px >= cx && px <= cx + cw && py >= cy && py <= cy + ch;
+
+      this._drawBevelBox(
+        ctx,
+        cx,
+        cy,
+        cw,
+        ch,
+        isEquipped ? '#14532d' : hover || selected ? '#1f294d' : '#13192e',
+        isEquipped ? '#4ade80' : selected ? '#ffd43b' : '#334155',
+        '#070a14',
+        selected ? '#ffd43b' : isEquipped ? '#4ade80' : '#334155'
+      );
+
+      // Animated frog skin preview (2x scaled!)
+      const hop = selected || isEquipped ? Math.abs(Math.sin(game.tickCount * 0.12)) * 5 : 0;
+      ctx.save();
+      ctx.translate(cx + cw * 0.5, cy + 34 - hop);
+      ctx.scale(2, 2);
+      drawFrogSprite(
+        ctx,
+        {
+          alive: true,
+          grounded: hop < 1,
+          vx: selected ? 40 : 0,
+          facing: 1,
+          gravityDir: 1,
+          scaleX: 1,
+          scaleY: 1,
+          w: 13,
+          h: 14,
+          animTimer: game.tickCount * 0.15,
+        },
+        -6.5,
+        -7,
+        skin.id
+      );
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `6px ${PIXEL_FONT}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(this._clipText(skin.name.toUpperCase(), 16), cx + cw * 0.5, cy + 62);
+
+      // Status / Buy pill
+      let badgeBg = '#7f1d1d';
+      let badgeFg = '#fca5a5';
+      let badgeText = `${skin.cost} COINS`;
+      if (isEquipped) {
+        badgeBg = '#15803d';
+        badgeFg = '#bbf7d0';
+        badgeText = 'EQUIPPED';
+      } else if (unlocked) {
+        badgeBg = '#1d4ed8';
+        badgeFg = '#bfdbfe';
+        badgeText = 'EQUIP';
+      } else if (balance >= skin.cost) {
+        badgeBg = '#ca8a04';
+        badgeFg = '#fef9c3';
+        badgeText = `BUY ${skin.cost}c`;
+      } else if (skin.freeCondition) {
+        badgeText = skin.tag;
+      }
+
+      this._drawPill(ctx, cx + 10, cy + 72, cw - 20, 14, badgeBg, badgeFg, badgeText);
+    }
+
+    // Bottom hint strip
+    ctx.fillStyle = 'rgba(7, 10, 22, 0.94)';
+    ctx.fillRect(0, 282, VIRTUAL_WIDTH, 38);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 282, VIRTUAL_WIDTH, 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('CLICK OR PRESS ENTER TO BUY / EQUIP  •  COLLECT COINS IN LEVELS!', VIRTUAL_WIDTH * 0.5, 301);
+
+    if (game.toast && game.toast.ticks > 0) {
+      this._renderToast(ctx, game.toast);
+    }
+  }
+
+  _renderTrophies(ctx, game) {
+    ctx.fillStyle = '#0c1024';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+    // Top Header Strip
+    ctx.fillStyle = '#181e3a';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, 44);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 42, VIRTUAL_WIDTH, 2);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `10px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillText('TROPHY CABINET', 16, 22);
+
+    const unlockedCount = game.saveManager.getUnlockedAchievementCount();
+    const crownCount = game.saveManager.getDeathlessCount();
+    this._drawPill(
+      ctx,
+      206,
+      12,
+      248,
+      20,
+      '#1e293b',
+      '#fde047',
+      `TROPHIES ${unlockedCount}/12 • CROWNS ${crownCount}/60`
+    );
+
+    const px = game.input.pointer.x;
+    const py = game.input.pointer.y;
+    const backHover = px >= 472 && px <= 562 && py >= 10 && py <= 34;
+    this._drawBevelBox(
+      ctx,
+      472,
+      10,
+      90,
+      24,
+      backHover ? '#3b4a78' : '#232c4a',
+      '#64748b',
+      '#0f172a'
+    );
+    ctx.textAlign = 'center';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('BACK [ESC]', 517, 23);
+
+    // 2 columns x 6 rows of Achievements
+    for (let i = 0; i < ACHIEVEMENTS.length; i++) {
+      const ach = ACHIEVEMENTS[i];
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const cx = 16 + col * 276;
+      const cy = 54 + row * 37;
+      const cw = 268;
+      const ch = 32;
+      const done = game.saveManager.isAchievementUnlocked(ach.id);
+
+      this._drawBevelBox(
+        ctx,
+        cx,
+        cy,
+        cw,
+        ch,
+        done ? '#172554' : '#111629',
+        done ? '#ffd43b' : '#28324d',
+        '#070a14',
+        done ? '#ffd43b' : '#1e293b'
+      );
+
+      if (done) {
+        this._drawMiniCrown(ctx, cx + 8, cy + 12);
+      } else {
+        this._drawLockIcon(ctx, cx + 10, cy + 11);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `6px ${PIXEL_FONT}`;
+      ctx.fillStyle = done ? '#ffd43b' : '#94a3b8';
+      ctx.fillText(ach.title.toUpperCase(), cx + 28, cy + 6);
+
+      ctx.font = `5px ${PIXEL_FONT}`;
+      ctx.fillStyle = done ? '#e2e8f0' : '#64748b';
+      ctx.fillText(this._clipText(ach.desc.toUpperCase(), 38), cx + 28, cy + 19);
+    }
+
+    // Bottom hint strip
+    ctx.fillStyle = 'rgba(7, 10, 22, 0.94)';
+    ctx.fillRect(0, 282, VIRTUAL_WIDTH, 38);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 282, VIRTUAL_WIDTH, 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('CLEAR STAGES WITH 0 DEATHS TO EARN GOLD CROWNS!  •  ESC: BACK', VIRTUAL_WIDTH * 0.5, 301);
   }
 }

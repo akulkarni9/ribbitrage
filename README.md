@@ -21,8 +21,10 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 - **Tight Retro Platformer Game Feel** — Fixed 60 Hz physics loop, coyote time, jump buffering, variable jump height, double jump, corner correction, pause mode (`P`), and a classic Super Mario–style `"FROG OUT!"` knockout sequence with manual reset to resume.
 - **Troll Mechanics & Dynamic Traps** — Invisible Kaizo blocks, **trap-throwing Troll Clouds** (innocent sky clouds that smirk, spark lightning, and drop spikes, bouncing stars, or sliding mushrooms), trapped Mystery `?` Boxes (troll mushrooms, homing purple mushrooms, bouncing fake stars), Fool's Gold & Tax Coins, warp-pipe sub-levels, patrolling saws, Thwomps, rotating firebars, pop-up spikes, rockets, carryover roasts, gravity flips, control inversions, and fleeing/betraying flagpoles.
 - **20 Cause-Matched Animated Laughing GIFs** — Original 64×64 pixel-art `.gif` reaction cards strictly matched to all 13 death causes (`spike`, `thwomp`, `rocket`, `cloud`, `pit`, `lava`, `coin`, `mushroom`, `star`, `meme`, `hud`, `timeout`, and `boss`) so every knockout shows a relevant roast without back-to-back repeats.
-- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 22 synthesized retro SFX (including pause chimes, checkpoint chimes, boss impacts, and mocking death chuckles).
-- **Auto-Adaptive Controls** — Clean keyboard controls on laptops/PCs; automatic multi-touch on-screen gamepad (`<`, `v PIPE`, `>`, `JUMP ×2`) on phones and tablets.
+- **Frog Skins Shop (8 Pixel Costumes)** — Spend collected coins (or unlock via hilarious milestones like 50 deaths or beating Level 60) to equip *Classic*, *Clown*, *Ninja*, *Frost*, *Ghost*, *Lava*, *Golden*, and *Emperor Frog* skins with pixel accessories across every stage and map.
+- **Deathless Crowns, Best Clear Times & 12 Trophies** — Clear stages with `0` deaths to earn gleaming gold crowns on the Overworld Map, chase personal-best clear times, and unlock 12 retro achievements with live fanfare banners.
+- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 24 synthesized retro SFX, with **independent BGM (`B`) and SFX (`M`) toggles**.
+- **Desktop, Mobile & Gamepad Controls** — Keyboard on laptops/PCs, plug-and-play **Xbox / PlayStation / Switch controller** support via the W3C Gamepad API, and an automatic multi-touch retro gamepad (`<`, `v PIPE`, `>`, `JUMP ×2`) on phones and tablets.
 
 ---
 
@@ -49,9 +51,16 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 | Enter Warp Pipe | `S` or `Down` Arrow *(while standing on a warp pipe)* |
 | Pause / Resume | `P` |
 | Reset / Resume After Knockout | `R` *(or `Space` / `Enter` on the Frog Out screen)* |
-| Mute / Unmute Audio | `M` |
+| Toggle Music (BGM) | `B` |
+| Toggle Sound Effects (SFX) | `M` |
+| Frog Skins Shop / Trophies | `K` / `T` *(on Overworld Map)* |
 | Overworld / Progress Map | `Esc` |
 | Toggle Fullscreen | `F` |
+
+### Gamepad / Controller (Xbox / PlayStation / Switch)
+- **Move / Enter Pipe:** Left Stick or D-Pad
+- **Jump / Double Jump / Confirm:** `A` / `Cross` or `X` / `Square`
+- **Pause:** `Start` / `Options` · **Reset:** `Y` / `Triangle` or `LB`/`RB` · **Map / Back:** `B` / `Circle`
 
 ### Mobile & Tablets
 - Touch devices automatically display a **multi-touch retro gamepad** (`<`, `v PIPE`, `>`, and `JUMP ×2`) and hide the desktop keyboard bar.
@@ -102,7 +111,7 @@ flowchart TD
     subgraph Core["Core Runtime (src/core & src/main.js)"]
         Main["RibbitRageGame Coordinator"]
         Loop["GameLoop (rAF + 60Hz Accumulator)"]
-        State["GameState FSM (TITLE / OVERWORLD / WORLD_MAP / INTRO / PLAYING / PAUSED / DYING / CLEAR)"]
+        State["GameState FSM (TITLE / OVERWORLD / WORLD_MAP / SHOP / TROPHIES / INTRO / PLAYING / PAUSED / DYING / CLEAR)"]
         Sched["ActionScheduler (Tick Queue)"]
         Cam["Camera (Mario Pan + Shake)"]
         Bus["EventBus (Pub/Sub)"]
@@ -194,8 +203,8 @@ flowchart LR
 │   ├── entities/                 # Entity, Player, Tile, Hazard (incl. TrollCloud), LethalMeme, Boss
 │   ├── systems/                  # InputSystem, PhysicsSystem, TriggerSystem, RenderSystem, Sprites, AudioSystem
 │   ├── levels/                   # 60 levels (world1–world6), subLevels, Catalog, Difficulty, LevelLoader, WorldMap, MemeRegistry, LaughGifRegistry
-│   └── state/                    # SaveManager (localStorage persistence)
-└── tests/                        # 46 Node test runner unit & integration tests (~99.6% line coverage)
+│   └── state/                    # SaveManager, FrogSkins (8 costumes), Achievements (12 trophies)
+└── tests/                        # 50 Node test runner unit & integration tests (99.74% line coverage)
 ```
 
 ---
@@ -204,8 +213,8 @@ flowchart LR
 
 Ribbit Rage uses Node's built-in test runner (`node --test`) with zero external test dependencies:
 
-- **Test Suite:** 46/46 passing (covers core engine, physics, boss combat, Troll Clouds, midway checkpoints, all 60 levels + sub-levels, input/multi-touch, audio synth, and all 20 cause-matched GIFs)
-- **Coverage:** **99.74%** lines · **92.96%** branches · **99.63%** functions
+- **Test Suite:** 50/50 passing (covers core engine, physics, boss combat, Troll Clouds, midway checkpoints, all 60 levels + sub-levels, Frog Skins Shop, Deathless Crowns, 12 Achievements, keyboard/touch/gamepad input, separate BGM/SFX audio synth, and all 20 cause-matched GIFs)
+- **Coverage:** **99.74%** lines · **93.09%** branches · **99.68%** functions
 
 ```bash
 # Quick pass/fail test run

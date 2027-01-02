@@ -10,6 +10,8 @@ export const STATES = Object.freeze({
   TITLE: 'TITLE',
   OVERWORLD: 'OVERWORLD',
   WORLD_MAP: 'WORLD_MAP',
+  SHOP: 'SHOP',
+  TROPHIES: 'TROPHIES',
   INTRO: 'INTRO',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
