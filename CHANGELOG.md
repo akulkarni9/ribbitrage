@@ -2,6 +2,19 @@
 
 All notable changes to **Ribbit Rage** are documented in this file.
 
+## [v1.0.2] - 2027-01-02
+
+Pause menu, Super Mario–style "Frog Out!" death flow, Level 60 Mega-Boss throne-room platforms, and midway checkpoint fixes.
+
+### New Features
+- **Pause Mode (`P` & Toolbar `PAUSE` Button):** Pressing `P` (or tapping `PAUSE` in the bezel bar) freezes gameplay, countdown timer, trap schedulers, and chiptune BGM with a classic 4-note retro pause chime and an interactive **PAUSED** menu (`RESUME [P]`, `RESET [R]`, `MAP [ESC]`).
+- **Super Mario–Style "Frog Out!" Death Sequence:** Getting knocked out no longer auto-resets immediately — the world freezes, the frog dramatically hops and tumbles off-screen (including popping up out of pits) alongside the cause-matched laughing GIF, and a **FROG OUT!** card prompts you to hit `RESET (R)` or `SPACE` to resume.
+
+### Improvements & Fixes
+- **Level `6-10` Mega-Boss Arena Platforms:** Added 3 symmetrical stable brick battle platforms in **Emperor Ribbit's** throne room for agile head-stomping and shifted the approaching rocket patrol ahead of the arena.
+- **Grounded Midway Checkpoints (`6-10` & `4-5`):** Clamped checkpoint placement to floor-level safe ground so midway mini-flags are always reachable on foot.
+- **Checkpoint-Preserving Reset (`R` / `RESET`):** Pressing `R` or clicking `RESET` now respawns you at your active midway mini-flag instead of restarting from the beginning of the level.
+
 ## [v1.0.1] - 2027-01-01
 
 Polish, boss-arena balance, SEO & social preview cards, and Node 24 CI upgrade.

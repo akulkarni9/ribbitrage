@@ -1,6 +1,6 @@
 {
   "name": "ribbit-rage",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Ribbit Rage — 60-Level Lethal-Meme Retro Troll Platformer in Vanilla JS",

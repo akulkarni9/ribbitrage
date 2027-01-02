@@ -16,12 +16,12 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 ## Highlights
 
 - **60 Handcrafted Levels Across 6 Worlds** — Monotonically scaling difficulty from `1-1` through `6-10`, connected by a classic Mario-style Overworld Path Map and zoomed-out Progress Map.
-- **Midway Checkpoint Mini-Flags** — Every main level features a midway checkpoint flag placed on guaranteed safe ground; touching it raises the green/gold pennant (`+250` pts) and respawns you there if you get trapped later (`R` performs a full room reset).
+- **Midway Checkpoint Mini-Flags** — Every main level features a midway checkpoint flag placed on guaranteed safe ground; touching it raises the green/gold pennant (`+250` pts) and respawns you there when you retry or press `R` (`RESET`).
 - **5 World Mini-Bosses + 3-Phase Mega-Boss** — Every `X-10` gauntlet ends with a crowned boss guarding a locked flagpole barrier, culminating in **Emperor Ribbit** (Level 60).
-- **Tight Retro Platformer Game Feel** — Fixed 60 Hz physics loop, coyote time, jump buffering, variable jump height, double jump, corner correction, and `< 200ms` instant respawns.
+- **Tight Retro Platformer Game Feel** — Fixed 60 Hz physics loop, coyote time, jump buffering, variable jump height, double jump, corner correction, pause mode (`P`), and a classic Super Mario–style `"FROG OUT!"` knockout sequence with manual reset to resume.
 - **Troll Mechanics & Dynamic Traps** — Invisible Kaizo blocks, **trap-throwing Troll Clouds** (innocent sky clouds that smirk, spark lightning, and drop spikes, bouncing stars, or sliding mushrooms), trapped Mystery `?` Boxes (troll mushrooms, homing purple mushrooms, bouncing fake stars), Fool's Gold & Tax Coins, warp-pipe sub-levels, patrolling saws, Thwomps, rotating firebars, pop-up spikes, rockets, carryover roasts, gravity flips, control inversions, and fleeing/betraying flagpoles.
 - **20 Cause-Matched Animated Laughing GIFs** — Original 64×64 pixel-art `.gif` reaction cards strictly matched to all 13 death causes (`spike`, `thwomp`, `rocket`, `cloud`, `pit`, `lava`, `coin`, `mushroom`, `star`, `meme`, `hud`, `timeout`, and `boss`) so every knockout shows a relevant roast without back-to-back repeats.
-- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 21 synthesized retro SFX (including checkpoint chimes, boss impacts, and mocking death chuckles).
+- **100% Original Procedural Web Audio Chiptunes** — 6 world-specific looping 8-bit soundtracks and 22 synthesized retro SFX (including pause chimes, checkpoint chimes, boss impacts, and mocking death chuckles).
 - **Auto-Adaptive Controls** — Clean keyboard controls on laptops/PCs; automatic multi-touch on-screen gamepad (`<`, `v PIPE`, `>`, `JUMP ×2`) on phones and tablets.
 
 ---
@@ -47,7 +47,8 @@ Double-jump through 6 chaotic worlds, dodge betraying flagpoles and weaponized H
 | Move | `A` / `D` or `Left` / `Right` Arrows |
 | Jump / Double Jump | `Space`, `W`, `Up` Arrow, or `Z` |
 | Enter Warp Pipe | `S` or `Down` Arrow *(while standing on a warp pipe)* |
-| Reset Room | `R` |
+| Pause / Resume | `P` |
+| Reset / Resume After Knockout | `R` *(or `Space` / `Enter` on the Frog Out screen)* |
 | Mute / Unmute Audio | `M` |
 | Overworld / Progress Map | `Esc` |
 | Toggle Fullscreen | `F` |
@@ -101,7 +102,7 @@ flowchart TD
     subgraph Core["Core Runtime (src/core & src/main.js)"]
         Main["RibbitRageGame Coordinator"]
         Loop["GameLoop (rAF + 60Hz Accumulator)"]
-        State["GameState FSM (TITLE / OVERWORLD / WORLD_MAP / INTRO / PLAYING / DYING / CLEAR)"]
+        State["GameState FSM (TITLE / OVERWORLD / WORLD_MAP / INTRO / PLAYING / PAUSED / DYING / CLEAR)"]
         Sched["ActionScheduler (Tick Queue)"]
         Cam["Camera (Mario Pan + Shake)"]
         Bus["EventBus (Pub/Sub)"]
@@ -204,7 +205,7 @@ flowchart LR
 Ribbit Rage uses Node's built-in test runner (`node --test`) with zero external test dependencies:
 
 - **Test Suite:** 46/46 passing (covers core engine, physics, boss combat, Troll Clouds, midway checkpoints, all 60 levels + sub-levels, input/multi-touch, audio synth, and all 20 cause-matched GIFs)
-- **Coverage:** **99.56%** lines · **92.85%** branches · **99.63%** functions
+- **Coverage:** **99.74%** lines · **92.96%** branches · **99.63%** functions
 
 ```bash
 # Quick pass/fail test run
