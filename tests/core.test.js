@@ -88,6 +88,13 @@ test('GameState FSM transitions, ignores duplicates unless forced, and reports i
   assert.equal(state.previous, STATES.TITLE);
   assert.equal(state.stateTicks, 0);
   assert.equal(transitions.length, 2);
+
+  state.transition(STATES.PLAYING);
+  state.transition(STATES.PAUSED);
+  assert.equal(state.is(STATES.PAUSED), true);
+  assert.equal(state.previous, STATES.PLAYING);
+  state.transition(STATES.PLAYING);
+  assert.equal(state.is(STATES.PLAYING), true);
 });
 
 test('Camera supports Mario lookahead both ways, lockLeftEdge, autoscroll, shake, and coords', () => {

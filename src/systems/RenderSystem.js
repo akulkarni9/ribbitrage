@@ -300,8 +300,12 @@ export class RenderSystem {
       this._drawPill(ctx, VIRTUAL_WIDTH - 132, 28, 124, 14, '#0c4a6e', '#bae6fd', 'GRAVITY FLIPPED!');
     }
 
-    // 11. Course Clear Banner
-    if (game.state.is(STATES.CLEAR)) {
+    // 11. Paused / Frog Out / Course Clear Overlays
+    if (game.state.is(STATES.PAUSED)) {
+      this._renderPausedOverlay(ctx, game, level);
+    } else if (game.state.is(STATES.DYING) && game.dyingTicks >= 34) {
+      this._renderDyingOverlay(ctx, game, level);
+    } else if (game.state.is(STATES.CLEAR)) {
       this._renderClearOverlay(ctx, game, level);
     }
   }
@@ -1385,6 +1389,188 @@ export class RenderSystem {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = fg;
     ctx.fillText(text, x + w * 0.5, y + h * 0.5 + 1);
+  }
+
+  _renderPausedOverlay(ctx, game, level) {
+    ctx.fillStyle = 'rgba(6, 9, 20, 0.68)';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+    const bx = 128;
+    const by = 78;
+    const bw = 320;
+    const bh = 166;
+    this._drawBevelBox(ctx, bx, by, bw, bh, '#13192e', '#3a4978', '#090d1a', '#ffd43b');
+
+    // Retro blue header ribbon
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(bx + 4, by + 4, bw - 8, 34);
+    ctx.fillStyle = '#60a5fa';
+    ctx.fillRect(bx + 4, by + 4, bw - 8, 2);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `15px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#090d1a';
+    ctx.fillText('PAUSED', VIRTUAL_WIDTH * 0.5 + 2, by + 23);
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillText('PAUSED', VIRTUAL_WIDTH * 0.5, by + 21);
+
+    ctx.font = `7px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(
+      this._clipText(`W${level.world}-${level.stage}: ${level.name.toUpperCase()}`, 34),
+      VIRTUAL_WIDTH * 0.5,
+      by + 58
+    );
+
+    const timeLeft = Math.max(0, Math.ceil((game.remainingTicks || 0) / 60));
+    const hasCp = Boolean(
+      game.activeCheckpoint && game.activeCheckpoint.levelNum === level.levelNum
+    );
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = hasCp ? '#86efac' : '#cbd5e1';
+    ctx.fillText(
+      `TIME: ${String(timeLeft).padStart(3, '0')}  |  ${hasCp ? 'CHECKPOINT ACTIVE' : `DEATHS: ${game.saveManager.getDeathsForLevel(level.levelNum)}`}`,
+      VIRTUAL_WIDTH * 0.5,
+      by + 78
+    );
+
+    // 3 clickable beveled buttons: RESUME, RESET, MAP
+    const px = game.input.pointer.x;
+    const py = game.input.pointer.y;
+    const resumeHover = px >= 146 && px <= 244 && py >= 178 && py <= 208;
+    const resetHover = px >= 252 && px <= 338 && py >= 178 && py <= 208;
+    const mapHover = px >= 346 && px <= 430 && py >= 178 && py <= 208;
+
+    this._drawBevelBox(
+      ctx,
+      146,
+      178,
+      98,
+      30,
+      resumeHover ? '#51cf66' : '#2f9e44',
+      '#b2f2bb',
+      '#14532d'
+    );
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('RESUME [P]', 195, 194);
+
+    this._drawBevelBox(
+      ctx,
+      252,
+      178,
+      86,
+      30,
+      resetHover ? '#3b82f6' : '#1d4ed8',
+      '#93c5fd',
+      '#1e3a8a'
+    );
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('RESET [R]', 295, 194);
+
+    this._drawBevelBox(
+      ctx,
+      346,
+      178,
+      84,
+      30,
+      mapHover ? '#3b4a78' : '#232c4a',
+      '#64748b',
+      '#0f172a'
+    );
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('MAP [ESC]', 388, 194);
+
+    ctx.font = `5px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('PRESS P OR SPACE TO RESUME', VIRTUAL_WIDTH * 0.5, by + 150);
+  }
+
+  _renderDyingOverlay(ctx, game, level) {
+    // Keep frozen world dimly visible behind the card and leave top-right clear for Laughing GIF
+    ctx.fillStyle = 'rgba(6, 9, 20, 0.54)';
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+    const bx = 54;
+    const by = 104;
+    const bw = 344;
+    const bh = 140;
+    const cx = bx + bw * 0.5;
+    this._drawBevelBox(ctx, bx, by, bw, bh, '#13192e', '#475569', '#090d1a', '#ff595e');
+
+    // Crimson header ribbon
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(bx + 4, by + 4, bw - 8, 30);
+    ctx.fillStyle = '#f87171';
+    ctx.fillRect(bx + 4, by + 4, bw - 8, 2);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `13px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#2b0909';
+    ctx.fillText('FROG OUT!', cx + 2, by + 21);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('FROG OUT!', cx, by + 19);
+
+    // Cause roast line
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    const roastLine = (game.lastDeathRoast || 'OUCH! TRY AGAIN!').toUpperCase();
+    ctx.fillText(this._clipText(roastLine, 42), cx, by + 50);
+
+    // Respawn destination status (Midway Flag vs Start)
+    const hasCp = Boolean(
+      game.activeCheckpoint && game.activeCheckpoint.levelNum === level.levelNum
+    );
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = hasCp ? '#86efac' : '#93c5fd';
+    ctx.fillText(
+      hasCp
+        ? 'RESPAWN: MIDWAY FLAG  |  KEEP GOING!'
+        : `W${level.world}-${level.stage}  |  DEATHS: ${game.saveManager.getDeathsForLevel(level.levelNum)}`,
+      cx,
+      by + 68
+    );
+
+    // Pulsing instruction prompt
+    const pulse = Math.floor(game.tickCount / 18) % 2 === 0;
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillStyle = pulse ? '#ffd43b' : '#fde047';
+    ctx.fillText('HIT RESET (R) OR SPACE TO RESUME', cx, by + 86);
+
+    // Clickable RESET / MAP buttons
+    const px = game.input.pointer.x;
+    const py = game.input.pointer.y;
+    const retryHover = px >= 72 && px <= 252 && py >= 202 && py <= 230;
+    const mapHover = px >= 266 && px <= 380 && py >= 202 && py <= 230;
+
+    this._drawBevelBox(
+      ctx,
+      72,
+      202,
+      180,
+      28,
+      retryHover ? '#51cf66' : '#2f9e44',
+      '#b2f2bb',
+      '#14532d'
+    );
+    ctx.font = `7px ${PIXEL_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('RESET / PLAY [R]', 162, 217);
+
+    this._drawBevelBox(
+      ctx,
+      266,
+      202,
+      114,
+      28,
+      mapHover ? '#3b4a78' : '#232c4a',
+      '#64748b',
+      '#0f172a'
+    );
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('MAP [ESC]', 323, 217);
   }
 
   _renderClearOverlay(ctx, game, level) {

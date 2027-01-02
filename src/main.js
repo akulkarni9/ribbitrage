@@ -67,6 +67,9 @@ class RibbitRageGame {
     this.lastClearBonus = 0;
     this.toast = null;
     this.activeCheckpoint = null;
+    this.dyingTicks = 0;
+    this.lastDeathReason = null;
+    this.lastDeathRoast = '';
     this.deathGifTicks = 0;
     this.lastLaughGifId = null;
     this._gifUi = {
@@ -145,6 +148,7 @@ class RibbitRageGame {
 
   _bindToolbar() {
     const btnMenu = document.getElementById('btn-menu');
+    const btnPause = document.getElementById('btn-pause');
     const btnReset = document.getElementById('btn-reset');
     const btnMute = document.getElementById('btn-mute');
     const btnFull = document.getElementById('btn-fullscreen');
@@ -159,15 +163,22 @@ class RibbitRageGame {
       if (btnMenu) {
         btnMenu.classList.toggle('is-active', this.state.is(STATES.WORLD_MAP));
       }
+      if (btnPause) {
+        const paused = this.state.is(STATES.PAUSED);
+        btnPause.textContent = paused ? 'RESUME' : 'PAUSE';
+        btnPause.classList.toggle('is-active', paused);
+      }
       if (stagePill) {
         if (
           this.currentLevel &&
           (this.state.is(STATES.PLAYING) ||
+            this.state.is(STATES.PAUSED) ||
             this.state.is(STATES.DYING) ||
             this.state.is(STATES.INTRO) ||
             this.state.is(STATES.CLEAR))
         ) {
-          stagePill.textContent = `W${this.currentLevel.world} ${this.currentLevel.worldName.toUpperCase()} • ${this.currentLevel.world}-${this.currentLevel.stage} ${this.currentLevel.name.toUpperCase()}`;
+          const prefix = this.state.is(STATES.PAUSED) ? 'PAUSED • ' : '';
+          stagePill.textContent = `${prefix}W${this.currentLevel.world} ${this.currentLevel.worldName.toUpperCase()} • ${this.currentLevel.world}-${this.currentLevel.stage} ${this.currentLevel.name.toUpperCase()}`;
         } else if (this.state.is(STATES.WORLD_MAP)) {
           stagePill.textContent = `WORLD MAP • ${this.getTotalClearedCount()}/60 CLEARED`;
         } else if (this.state.is(STATES.OVERWORLD)) {
@@ -185,9 +196,17 @@ class RibbitRageGame {
       btnMenu.blur();
     });
 
+    btnPause?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.togglePause();
+      btnPause.blur();
+    });
+
     btnReset?.addEventListener('click', () => {
       this.audio.unlock();
-      if (this.state.is(STATES.PLAYING) || this.state.is(STATES.DYING)) {
+      if (this.state.is(STATES.DYING)) {
+        this.retryAfterDeath();
+      } else if (this.state.is(STATES.PLAYING) || this.state.is(STATES.PAUSED)) {
         this.scheduler.cancelByTag('respawn');
         this.audio.play('menuMove');
         this.showToast('ROOM RESET!', null, 45, '#93c5fd');
@@ -273,6 +292,8 @@ class RibbitRageGame {
   openOverworldMap(focusLevelNum = null) {
     this.scheduler.cancelByTag('level');
     this.scheduler.cancelByTag('respawn');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
     this.audio.stopBgm();
     const target = focusLevelNum ?? this.currentLevelNum ?? this.getHighestUnlockedLevelNum();
     this.worldMap.snapToLevel(target);
@@ -288,12 +309,40 @@ class RibbitRageGame {
     }
     this.scheduler.cancelByTag('level');
     this.scheduler.cancelByTag('respawn');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
     this.audio.stopBgm();
     const focus = this.currentLevelNum || this.getHighestUnlockedLevelNum();
     this.worldMap.snapToLevel(focus);
     this.audio.play('menuMove');
     this.state.transition(STATES.WORLD_MAP, { force: true });
     this._syncToolbar?.();
+  }
+
+  togglePause() {
+    if (this.state.is(STATES.PLAYING)) {
+      if (this.pipeTransition) return;
+      this.state.transition(STATES.PAUSED);
+      this.audio.stopBgm();
+      this.audio.play('pause');
+      this._syncToolbar?.();
+    } else if (this.state.is(STATES.PAUSED)) {
+      this.input.consumeJumpBuffer();
+      this.state.transition(STATES.PLAYING);
+      this.audio.play('pause');
+      if (this.currentLevel) {
+        this.audio.startBgm(this.currentLevel.isSubLevel ? 2 : this.currentLevel.world);
+      }
+      this._syncToolbar?.();
+    }
+  }
+
+  retryAfterDeath() {
+    this.scheduler.cancelByTag('respawn');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.audio.play('menuMove');
+    this.loadLevel(this.currentLevelNum, { showIntro: false, clearCarryover: false });
   }
 
   _bindEvents() {
@@ -452,7 +501,11 @@ class RibbitRageGame {
     }
 
     this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.dyingTicks = 0;
     this.triggers.reset();
+    this.input.consumeJumpBuffer();
     this.input.invertHorizontal = false;
     this.particles.length = 0;
     this.floatingTexts.length = 0;
@@ -553,9 +606,20 @@ class RibbitRageGame {
   _handlePlayerDeath(reason, deathX, deathY) {
     if (!this.state.is(STATES.PLAYING)) return;
 
+    // Classic Super Mario pit pop-up so the player clearly sees the frog knocked out!
+    if (reason === 'pit' && this.currentLevel) {
+      this.player.y = Math.min(this.player.y, this.currentLevel.worldHeight - 10);
+    }
     this.player.kill();
+    if (reason === 'pit') {
+      this.player.vy = -255;
+      this.player.vx = 0;
+    }
     this.state.transition(STATES.DYING);
+    this.dyingTicks = 0;
     this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('respawn');
+    this.audio.stopBgm();
 
     this.levelDeathStreak += 1;
     this.saveManager.recordDeath(this.currentLevelNum);
@@ -571,11 +635,15 @@ class RibbitRageGame {
     };
 
     const roast = getDeathRoast(reason, roastVars);
-    this.showDeathGif(reason, roast.text, this.levelDeathStreak, 120);
+    this.lastDeathReason = reason;
+    this.lastDeathRoast = roast.text;
+
+    // Keep the cause-matched laughing GIF visible while waiting for manual Reset/Retry
+    this.showDeathGif(reason, roast.text, this.levelDeathStreak, 99999);
     this.scheduler.after(
-      8,
+      14,
       () => {
-        if (this.deathGifTicks > 0) this.audio.play('laugh');
+        if (this.state.is(STATES.DYING)) this.audio.play('laugh');
       },
       'laughSfx'
     );
@@ -584,17 +652,6 @@ class RibbitRageGame {
     if (this.currentLevel.carryoverEnabled) {
       this._maybeAddCarryoverRoast(deathX, deathY, roastVars);
     }
-
-    // Instant respawn (< 200ms)
-    this.scheduler.after(
-      PHYSICS.RESPAWN_TICKS,
-      () => {
-        if (this.state.is(STATES.DYING)) {
-          this.loadLevel(this.currentLevelNum, { showIntro: false, clearCarryover: false });
-        }
-      },
-      'respawn'
-    );
   }
 
   _maybeAddCarryoverRoast(deathX, deathY, roastVars) {
@@ -1040,20 +1097,21 @@ class RibbitRageGame {
   update(dt, tick) {
     this.tickCount = tick;
     this.state.tick();
-    this.scheduler.update();
-    this.audio.update();
+    const isPaused = this.state.is(STATES.PAUSED);
 
-    if (this.toast && this.toast.ticks > 0) {
-      this.toast.ticks -= 1;
-    }
+    if (!isPaused) {
+      this.scheduler.update();
+      this.audio.update();
 
-    if (this.deathGifTicks > 0) {
-      this.deathGifTicks -= 1;
-      if (
-        this.deathGifTicks <= 0 ||
-        (!this.state.is(STATES.PLAYING) && !this.state.is(STATES.DYING))
-      ) {
-        this.hideDeathGif();
+      if (this.toast && this.toast.ticks > 0) {
+        this.toast.ticks -= 1;
+      }
+
+      if (this.deathGifTicks > 0 && !this.state.is(STATES.DYING)) {
+        this.deathGifTicks -= 1;
+        if (this.deathGifTicks <= 0 || !this.state.is(STATES.PLAYING)) {
+          this.hideDeathGif();
+        }
       }
     }
 
@@ -1084,7 +1142,11 @@ class RibbitRageGame {
         this.scheduler.cancelByTag('level');
         this.state.transition(STATES.PLAYING);
       }
-    } else if (this.state.is(STATES.PLAYING) || this.state.is(STATES.DYING)) {
+    } else if (this.state.is(STATES.PAUSED)) {
+      this._updatePaused();
+    } else if (this.state.is(STATES.DYING)) {
+      this._updateDying(dt);
+    } else if (this.state.is(STATES.PLAYING)) {
       this._updateGameplay(dt);
     } else if (this.state.is(STATES.CLEAR)) {
       this._updateParticles(dt);
@@ -1240,7 +1302,91 @@ class RibbitRageGame {
     this._syncToolbar?.();
   }
 
+  _updatePaused() {
+    if (this.input.wasAnyPressed(['KeyP', 'Enter', 'Space'])) {
+      this.togglePause();
+      return;
+    }
+    if (this.input.wasPressed('Escape')) {
+      this.openOverworldMap(this.currentLevelNum);
+      return;
+    }
+    if (this.input.wasPressed('KeyR')) {
+      this.audio.play('menuMove');
+      this.showToast('ROOM RESET!', null, 45, '#93c5fd');
+      this.loadLevel(this.currentLevelNum, { showIntro: false, clearCarryover: true });
+      return;
+    }
+
+    if (this.input.pointer.clicked) {
+      const { x, y } = this.input.pointer;
+      // RESUME [P] button: x 146..244, y 178..208
+      if (x >= 146 && x <= 244 && y >= 178 && y <= 208) {
+        this.togglePause();
+        return;
+      }
+      // RESET [R] button: x 252..338, y 178..208
+      if (x >= 252 && x <= 338 && y >= 178 && y <= 208) {
+        this.audio.play('menuMove');
+        this.showToast('ROOM RESET!', null, 45, '#93c5fd');
+        this.loadLevel(this.currentLevelNum, { showIntro: false, clearCarryover: true });
+        return;
+      }
+      // MAP [ESC] button: x 346..430, y 178..208
+      if (x >= 346 && x <= 430 && y >= 178 && y <= 208) {
+        this.openOverworldMap(this.currentLevelNum);
+        return;
+      }
+    }
+  }
+
+  _updateDying(dt) {
+    this.dyingTicks += 1;
+
+    // Super Mario-style freeze-frame hit-stop (first 10 ticks), then frog hops & tumbles off-screen!
+    if (this.dyingTicks > 10 && this.player) {
+      this.player.updateAnim(dt);
+    }
+    this._updateParticles(dt);
+    if (this.camera.shakeTicks > 0) {
+      this.camera.update(null, 0);
+    }
+
+    if (this.input.wasPressed('Escape')) {
+      this.openOverworldMap(this.currentLevelNum);
+      return;
+    }
+
+    // Allow manual R reset after the brief shock beat, and Space/Enter/click once the Frog Out message appears
+    if (this.dyingTicks >= 12 && this.input.wasPressed('KeyR')) {
+      this.retryAfterDeath();
+      return;
+    }
+
+    if (this.dyingTicks >= 34) {
+      if (this.input.wasAnyPressed(['Enter', 'Space'])) {
+        this.retryAfterDeath();
+        return;
+      }
+      if (this.input.pointer.clicked) {
+        const { x, y } = this.input.pointer;
+        // MAP [ESC] button: x 266..380, y 202..230
+        if (x >= 266 && x <= 380 && y >= 202 && y <= 230) {
+          this.openOverworldMap(this.currentLevelNum);
+          return;
+        }
+        // RESET / RETRY [R] button (or anywhere else on the canvas to resume easily on mobile!)
+        this.retryAfterDeath();
+      }
+    }
+  }
+
   _updateGameplay(dt) {
+    if (this.input.wasPressed('KeyP') && !this.pipeTransition) {
+      this.togglePause();
+      return;
+    }
+
     if (this.input.wasPressed('Escape')) {
       this.openOverworldMap(this.currentLevelNum);
       return;
@@ -1415,7 +1561,11 @@ class RibbitRageGame {
     };
 
     this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.dyingTicks = 0;
     this.triggers.reset();
+    this.input.consumeJumpBuffer();
     this.input.invertHorizontal = false;
     this.particles.length = 0;
 
@@ -1453,6 +1603,9 @@ class RibbitRageGame {
     const backup = this.mainLevelBackup;
     this.mainLevelBackup = null;
     this.scheduler.cancelByTag('level');
+    this.scheduler.cancelByTag('laughSfx');
+    this.hideDeathGif();
+    this.dyingTicks = 0;
     this.triggers.reset();
     this.particles.length = 0;
 

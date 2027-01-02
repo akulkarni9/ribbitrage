@@ -12,6 +12,7 @@ export const STATES = Object.freeze({
   WORLD_MAP: 'WORLD_MAP',
   INTRO: 'INTRO',
   PLAYING: 'PLAYING',
+  PAUSED: 'PAUSED',
   DYING: 'DYING',
   CLEAR: 'CLEAR',
 });

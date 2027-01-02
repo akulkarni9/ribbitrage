@@ -265,6 +265,12 @@ export class AudioSystem {
           this._toneAt(f, now + i * 0.06, i === 2 ? 0.18 : 0.055, 'square', 0.22);
         });
         break;
+      case 'pause':
+        // Classic 4-note retro Super Mario-style pause chime
+        [659.25, 523.25, 659.25, 523.25].forEach((f, i) => {
+          this._toneAt(f, now + i * 0.05, 0.045, 'square', 0.22);
+        });
+        break;
       default:
         break;
     }
